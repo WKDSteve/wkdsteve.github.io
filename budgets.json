@@ -25,6 +25,14 @@
       "perFile": 1000000,
       "total": 24000000
     },
+    {
+      "name": "files (PDF, film)",
+      "ext": [],
+      "dir": "_files",
+      "measure": "bytes",
+      "perFile": 15000000,
+      "total": 40000000
+    },
     { "name": "everything", "ext": [], "measure": "bytes", "total": 110000000 }
   ]
 }

@@ -1,7 +1,8 @@
 # wkd docs
 
 The READMEs, documentation and Vim help of the open `wkd` repositories as one static site: linked pages, search
-over everything, "what links here", light and dark, readable on a phone.
+over everything, links in both directions, one glossary, one table of all keys and commands, the workflows as
+paths, light and dark, readable on a phone.
 
 ## Run it
 
@@ -21,6 +22,35 @@ line, gitignored). The list is not part of this repository.
 - They are cloned without credentials, so a private repository cannot get in.
 - Per repository: `README.md` files, `docs/**/*.md`, Markdown in the root, `doc/*.txt`. Not: `TESTS/`, hidden
   folders, `CLAUDE.md`.
+
+## What a page looks like
+
+The frame is the one of the desktop apps of the family: a rail with the places of the site (it folds to its icons),
+the page list of the repository at the left, the main pages of the repository as tabs, the outline and the links of
+the page in both directions at the right, and a status row that names the file a page was built from. Below 72rem
+the two panels become drawers, on a phone the rail is a bar at the bottom. Without script the panels stand below the
+text and everything is still a link.
+
+What the repositories write is shown as what it is:
+
+| In the repository                                | On the site                                                        |
+| ------------------------------------------------ | ------------------------------------------------------------------ |
+| Fenced code                                      | highlighted, with the language named and a copy button             |
+| `---@class`, `---@field` in Lua code             | the annotation and the name it declares stand out                  |
+| Tables                                           | scroll on their own; a long one gets a filter                      |
+| Pictures of the repository                       | sized, lazy, and open in a viewer with zoom and previous/next      |
+| A link to a PDF, a `<video>` of the repository   | served by the site; the PDF opens in the viewer                    |
+| Task lists, `> [!NOTE]` alerts, `<details>`      | boxes, named notes, folding sections                               |
+| Front matter                                     | left out                                                           |
+| `doc/*.txt`                                      | tags are anchors and links, the sections are the outline           |
+| `docs/GLOSSARY.md` of every repository           | one glossary, a shared meaning written once: `/glossary/`          |
+| Key and command tables of the binding pages      | one table each, with a filter: `/keys/`                            |
+| `docs/WORKFLOW.md` and its like                  | numbered stations, and all of them on `/workflows/`                |
+
+A picture from another host, a script, a form field or a class of the page frame never gets through
+(`src/render.mjs`). Mermaid blocks are shown as their source for now.
+
+The icons (`src/assets/icons/`, `src/static/`) are drawn by `pnpm icons` and committed.
 
 ## What fails the build
 

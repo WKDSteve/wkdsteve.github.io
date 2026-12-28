@@ -14,8 +14,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { collectRepo } from './collect.mjs';
 import { denyPattern, hasDenied, loadDeny, redact } from './deny.mjs';
-import { layout, SITE_NAME } from './layout.mjs';
-import { esc, helpTags, renderHelp, renderMarkdown } from './render.mjs';
+import { ICONS, layout, PLACES, SITE_NAME } from './layout.mjs';
+import { esc, helpHeadings, helpTags, renderHelp, renderMarkdown } from './render.mjs';
+import { bindings, glossary, isWorkflow, workflows } from './scenes.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const TITLES = { 'README.md': 'Overview' };
@@ -28,10 +29,10 @@ export async function build({
   baseline = readJson(join(root, 'dead-links.baseline.json'), []),
   only = process.env.DOCS_ONLY?.split(',').filter(Boolean),
   search = true,
+  built = new Date().toISOString().slice(0, 10),
   log = console.log,
 } = {}) {
   const pattern = denyPattern(deny);
-  const frame = (options) => layout({ areas: allow.groups, ...options });
   const chosen = allow.repos.filter((r) => !only?.length || only.includes(r.name));
   for (const r of chosen)
     if (hasDenied(r.name, pattern)) throw new Error(`repos.allow.json holds a denied name`);
@@ -43,7 +44,7 @@ export async function build({
   rmSync(dist, { recursive: true, force: true });
 
   // first pass: render every page, collect links, pictures, anchors
-  const ctx = { dead: [], images: new Map() };
+  const ctx = { dead: [], images: new Map(), files: new Map() };
   const pages = new Map();
   for (const repo of repos) {
     const tags = new Map();
@@ -57,7 +58,7 @@ export async function build({
       const source = sources.get(path);
       const help = path.endsWith('.txt');
       const { html, headings } = help
-        ? { html: renderHelp(source, url, tags), headings: [] }
+        ? { html: renderHelp(source, url, tags), headings: helpHeadings(source) }
         : renderMarkdown(source, repo, path, site, { ...ctx, links });
       const h1 = headings.find((h) => h.level === 1)?.text;
       const file = path
@@ -77,7 +78,11 @@ export async function build({
         url,
         title,
         html: redact(html, pattern),
-        headings,
+        headings: headings.map((h) => ({
+          ...h,
+          text: redact(h.text, pattern),
+          id: redact(h.id, pattern),
+        })),
         links,
         anchors,
         help,
@@ -112,34 +117,77 @@ export async function build({
     writeFileSync(file, html);
   };
 
+  // what the repositories write in the same form everywhere, gathered once
+  const all = [...pages.values()];
+  const scenes = {
+    workflows: workflows(all, allow.groups),
+    glossary: glossary(all),
+    ...bindings(all),
+  };
+  const has = {
+    workflows: scenes.workflows.count > 0,
+    keys: scenes.keys.count + scenes.commands.count > 0,
+    glossary: scenes.glossary.count > 0,
+  };
+  const places = PLACES.filter((p) => has[p.id] ?? true);
+  const st = (html) => `<span class="st">${html}</span>`;
+  const siteStatus = `${st(`${repos.length} repositories`)}${st(`${pages.size} pages`)}${st(`Built ${built}`)}`;
+  const frame = (options) =>
+    layout({ areas: allow.groups, places, status: siteStatus, ...options });
+  const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
   for (const page of pages.values()) {
     const { repo } = page;
-    const crumbs = `<p class="crumbs" data-pagefind-ignore><a href="/">Start</a> › <a href="/r/${repo.name}/">${esc(repo.name)}</a></p>`;
     const from = [...(back.get(page.url) ?? [])].map((u) => pages.get(u));
-    const backlinks = from.length
-      ? `<section class="backlinks" data-pagefind-ignore><h2>What links here (${from.length})</h2><ul>${from
-          .map((p) => `<li><a href="${p.url}">${esc(p.repo.name)} › ${esc(p.title)}</a></li>`)
-          .join('')}</ul></section>`
-      : '';
+    const to = [...new Set(page.links.map((l) => l.page))]
+      .filter((u) => u !== page.url && pages.has(u))
+      .map((u) => pages.get(u));
+    const entry = (p) =>
+      `<li><a href="${p.url}">${esc(p.title)}<span class="from">${esc(p.repo.name)}</span></a></li>`;
+    const section = (name, list) =>
+      list.length
+        ? `<details${list.length > 12 ? '' : ' open'}><summary>${name} (${list.length})</summary><ul>${list.map(entry).join('')}</ul></details>`
+        : '';
     const source = `https://github.com/${allow.owner}/${repo.name}/blob/main/${encodeURI(page.path)}`;
     const heading = /<h1[ >]/.test(page.html) ? '' : `<h1>${esc(page.title)}</h1>`;
     const map = repo.files.has('docs/map/index.html')
-      ? `<li><a href="https://${allow.owner.toLowerCase()}.github.io/${repo.name}/">Module map</a></li>`
+      ? `https://${allow.owner.toLowerCase()}.github.io/${repo.name}/`
       : '';
     const toc = page.headings.filter((h) => h.level === 2 || h.level === 3);
-    const aside = `<aside class="side" aria-label="About this page">
-${toc.length > 1 ? `<h2>On this page</h2><ul>${toc.map((h) => `<li><a href="#${esc(redact(h.id, pattern))}">${esc(redact(h.text, pattern))}</a></li>`).join('')}</ul>` : ''}
-<h2>${esc(repo.name)}</h2><ul><li>${esc(repo.group)}</li>${map}<li><a href="${source}" rel="noreferrer">View on GitHub</a></li></ul></aside>`;
+    const outline =
+      toc.length > 1
+        ? `<details open><summary>On this page</summary><ul class="toc">${toc
+            .map(
+              (h) =>
+                `<li class="lvl-${h.level}"><a href="#${encodeURIComponent(h.id)}">${esc(h.text)}</a></li>`,
+            )
+            .join('')}</ul></details>`
+        : '';
+    const pictures = (page.html.match(/<img /g) ?? []).length;
+    const about = `<details open><summary>Repository</summary><dl><dt>Name</dt><dd><a href="/r/${repo.name}/">${esc(repo.name)}</a></dd><dt>Area</dt><dd>${esc(repo.group)}</dd><dt>Pages</dt><dd>${repo.pages.size}</dd>${pictures ? `<dt>Pictures</dt><dd>${pictures} on this page</dd>` : ''}</dl></details>`;
+    const workflow = isWorkflow(page);
     write(
       page.url,
       frame({
         title: `${page.title} · ${repo.name}`,
-        nav: repoNav(repo, pages, page.url),
-        aside,
-        body: `${crumbs}<span hidden data-pagefind-meta="title">${esc(`${repo.name} › ${page.title}`)}</span>${heading}${page.html}${backlinks}`,
+        place: 'repos',
+        side: repoSide(repo, pages, page.url),
+        insp: {
+          label: 'About this page',
+          head: 'This page',
+          short: 'Outline',
+          html: `${outline}${section('Refers to', to)}${section('What links here', from)}${about}`,
+        },
+        tabs: repoTabs(repo, pages, page.url),
+        tabsLabel: `Main pages of ${repo.name}`,
+        actions: `${map ? `<a class="btn" href="${map}">${ICONS.map}<span>Module map</span></a>` : ''}<a class="btn" href="${source}" rel="noreferrer">${ICONS.out}<span>Source</span></a>`,
+        status: `<a class="st" href="/r/${repo.name}/">${esc(repo.name)}</a>${st(esc(repo.group))}${st(`<code>${esc(redact(page.path, pattern))}</code>`)}${st(`Built ${built}`)}`,
+        body: `<span hidden data-pagefind-meta="title">${esc(`${repo.name} › ${page.title}`)}</span>${heading}${page.html}`,
+        cls: page.help ? 'doc doc-help' : workflow ? 'doc scene-workflow' : 'doc',
         index: true,
         group: repo.group,
         kind: kindOf(page),
+        repo: repo.name,
       }),
     );
   }
@@ -152,13 +200,15 @@ ${toc.length > 1 ? `<h2>On this page</h2><ul>${toc.map((h) => `<li><a href="#${e
         url,
         frame({
           title: repo.name,
-          nav: repoNav(repo, pages, url),
+          place: 'repos',
+          side: repoSide(repo, pages, url),
+          tabs: repoTabs(repo, pages, url),
           body: `<h1>${esc(repo.name)}</h1><p>This repository has no README. Its pages are in the list.</p>`,
         }),
       );
   }
 
-  writeOverviews({ repos, pages, allow, write, frame });
+  writeOverviews({ repos, pages, allow, write, frame, scenes, has, places, count });
 
   for (const [url, { repo, path }] of ctx.images) {
     if (hasDenied(path, pattern)) continue;
@@ -166,7 +216,14 @@ ${toc.length > 1 ? `<h2>On this page</h2><ul>${toc.map((h) => `<li><a href="#${e
     mkdirSync(dirname(to), { recursive: true });
     cpSync(join(repo.dir, path), to);
   }
+  for (const [url, { repo, path }] of ctx.files) {
+    if (hasDenied(path, pattern)) continue;
+    const to = join(dist, url);
+    mkdirSync(dirname(to), { recursive: true });
+    cpSync(join(repo.dir, path), to);
+  }
   cpSync(join(root, 'src', 'assets'), join(dist, '_assets'), { recursive: true });
+  cpSync(join(root, 'src', 'static'), dist, { recursive: true });
   writeFileSync(join(dist, '.nojekyll'), '');
 
   if (search) await index(dist);
@@ -183,41 +240,72 @@ ${toc.length > 1 ? `<h2>On this page</h2><ul>${toc.map((h) => `<li><a href="#${e
   return { pages, dead, fresh, leaks, back };
 }
 
-function kindOf({ help, path }) {
-  if (help) return 'help';
-  if (/(^|\/)glossary\.md$/i.test(path)) return 'glossary';
-  return /(^|\/)readme\.md$/i.test(path) ? 'readme' : 'docs';
+function kindOf(page) {
+  if (page.help) return 'help';
+  if (/(^|\/)glossary\.md$/i.test(page.path)) return 'glossary';
+  if (isWorkflow(page)) return 'workflow';
+  return /(^|\/)readme\.md$/i.test(page.path) ? 'readme' : 'docs';
 }
 
-function repoNav(repo, pages, current) {
+// The files most repositories name the same way: they are the tabs of a repository.
+const MAIN = [
+  ['Overview', /^readme\.md$/i],
+  ['What you get', /^docs\/what-you-get\.md$/i],
+  ['Quickstart', /^docs\/quick-?start\.md$/i],
+  ['Install', /^docs\/install(ation)?\.md$/i],
+  ['Configuration', /^docs\/config(uration)?\.md$/i],
+  ['Commands', /^docs\/commands\.md$/i],
+  ['Keys', /^docs\/(bindings|keymaps)\.md$/i],
+  ['Workflow', /^docs\/workflows?\.md$/i],
+  ['API', /^docs\/api\.md$/i],
+  ['Health', /^docs\/health\.md$/i],
+  ['Glossary', /^docs\/glossary\.md$/i],
+  ['Help', /^doc\/[^/]+\.txt$/],
+];
+
+function repoTabs(repo, pages, current) {
+  const tabs = [];
+  for (const [label, pattern] of MAIN) {
+    const path = [...repo.pages.keys()].sort().find((p) => pattern.test(p));
+    if (!path || !pages.has(repo.pages.get(path))) continue;
+    const href = repo.pages.get(path);
+    tabs.push({ href, label, current: href === current });
+  }
+  return tabs;
+}
+
+const FOLDERS = { '': 'Repository', docs: 'Documentation', doc: 'Vim help' };
+
+/** The pages of a repository, one section a folder. */
+function repoSide(repo, pages, current) {
   const groups = new Map();
   for (const [path, url] of repo.pages) {
     const folder = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
     if (!groups.has(folder)) groups.set(folder, []);
     groups.get(folder).push(pages.get(url) ?? { url, title: path });
   }
-  const lists = [...groups.keys()]
+  const html = [...groups.keys()]
     .sort()
     .map((folder) => {
-      const items = groups
-        .get(folder)
-        .sort((a, b) => a.title.localeCompare(b.title, 'en'))
+      const list = groups.get(folder).sort((a, b) => a.title.localeCompare(b.title, 'en'));
+      const open = list.some((p) => p.url === current) || folder === '' || groups.size < 4;
+      const items = list
         .map(
           (p) =>
             `<li><a href="${p.url}"${p.url === current ? ' aria-current="page"' : ''}>${esc(p.title)}</a></li>`,
         )
         .join('');
-      return `${folder ? `<h2>${esc(folder)}</h2>` : ''}<ul>${items}</ul>`;
+      return `<details${open ? ' open' : ''}><summary>${esc(FOLDERS[folder] ?? folder)} <span class="n">${list.length}</span></summary><ul>${items}</ul></details>`;
     })
     .join('');
-  return `<nav class="side" aria-label="Pages of ${esc(repo.name)}"><details open><summary>Pages of ${esc(repo.name)}</summary>${lists}</details></nav>`;
+  return { label: `Pages of ${repo.name}`, head: repo.name, short: 'Pages', html };
 }
 
-function writeOverviews({ repos, pages, allow, write, frame }) {
+function writeOverviews({ repos, pages, allow, write, frame, scenes, has, places, count }) {
   const summary = (repo) => {
     const readme = pages.get(`/r/${repo.name}/`);
     // status banners are quoted blocks: not what the repository is about
-    const body = readme?.html.replace(/<blockquote>[\s\S]*?<\/blockquote>/g, '');
+    const body = readme?.html.replace(/<blockquote[\s\S]*?<\/blockquote>/g, '');
     const text = [...(body?.matchAll(/<p>([\s\S]*?)<\/p>/g) ?? [])]
       .map((m) => m[1].replace(/<[^>]*>/g, '').trim())
       .find((t) => t.length > 30);
@@ -227,20 +315,37 @@ function writeOverviews({ repos, pages, allow, write, frame }) {
         : text
       : '';
   };
-  const sections = allow.groups
-    .map((group) => {
+  const groups = allow.groups.filter((g) => repos.some((r) => r.group === g));
+  const sections = groups
+    .map((group, i) => {
       const list = repos.filter((r) => r.group === group);
-      if (!list.length) return '';
-      return `<h2>${esc(group)}</h2><ul class="cards">${list
-        .map((r) => `<li><a href="/r/${r.name}/">${esc(r.name)}</a><p>${summary(r)}</p></li>`)
+      return `<h2 class="group" id="g-${i}">${esc(group)} <span class="n">${list.length}</span></h2><ul class="cards">${list
+        .map(
+          (r) =>
+            `<li><a href="/r/${r.name}/">${esc(r.name)}</a><p>${summary(r)}</p><p class="meta">${count(r.pages.size, 'page')}${[...r.pages.keys()].some((p) => p.endsWith('.txt')) ? ' · Vim help' : ''}</p></li>`,
+        )
         .join('')}</ul>`;
     })
     .join('');
+  const figures = [
+    [repos.length, 'repositories', '#g-0'],
+    [pages.size, 'pages', '/a-z/'],
+    ...(has.workflows ? [[scenes.workflows.count, 'workflows', '/workflows/']] : []),
+    ...(has.keys
+      ? [[scenes.keys.count + scenes.commands.count, 'keys and commands', '/keys/']]
+      : []),
+    ...(has.glossary ? [[scenes.glossary.count, 'glossary terms', '/glossary/']] : []),
+  ];
   write(
     '/',
     frame({
       title: SITE_NAME,
-      body: `<h1>${SITE_NAME}</h1><p>The READMEs and documentation of ${repos.length} open repositories, linked with each other and searchable. ${pages.size} pages, built from their <code>main</code> branches.</p>${sections}`,
+      place: 'repos',
+      wide: true,
+      tabs: groups.map((g, i) => ({ href: `#g-${i}`, label: g })),
+      tabsLabel: 'Areas',
+      body: `<h1>${SITE_NAME}</h1><p class="lead">The READMEs and documentation of ${repos.length} open repositories, linked with each other and searchable, built from their <code>main</code> branches.</p>
+<ul class="figures">${figures.map(([n, label, href]) => `<li><a href="${href}"><b>${n}</b>${label}</a></li>`).join('')}</ul>${sections}`,
     }),
   );
 
@@ -255,14 +360,19 @@ function writeOverviews({ repos, pages, allow, write, frame }) {
     letters.get(letter).push(p);
   }
   const keys = [...letters.keys()].sort();
+  const id = (k) => `l-${k === '#' ? 'other' : k}`;
   write(
     '/a-z/',
     frame({
       title: 'All pages',
-      body: `<h1>All pages</h1><p>${keys.map((k) => `<a href="#l-${k}">${k}</a>`).join(' ')}</p>${keys
+      place: 'pages',
+      wide: true,
+      tabs: keys.map((k) => ({ href: `#${id(k)}`, label: k })),
+      tabsLabel: 'Letters',
+      body: `<h1>All pages</h1><p class="lead">${pages.size} pages by title.</p>${keys
         .map(
           (k) =>
-            `<h2 id="l-${k}">${k}</h2><ul>${letters
+            `<h2 class="group" id="${id(k)}">${k} <span class="n">${letters.get(k).length}</span></h2><ul class="columns">${letters
               .get(k)
               .map(
                 (p) =>
@@ -274,14 +384,85 @@ function writeOverviews({ repos, pages, allow, write, frame }) {
     }),
   );
 
-  write('/map/', frame({ title: 'Map', body: mapBody(repos, pages) }));
+  if (has.workflows)
+    write(
+      '/workflows/',
+      frame({
+        title: 'Workflows',
+        place: 'workflows',
+        wide: true,
+        tabs: scenes.workflows.tabs,
+        tabsLabel: 'Areas',
+        body: `<h1>Workflows</h1><p class="lead">How each tool is meant to be used: ${count(scenes.workflows.count, 'workflow page')}, each with its sections as the steps of a path.</p>${scenes.workflows.body}`,
+      }),
+    );
+  if (has.keys) {
+    const tabs = (current) => [
+      { href: '/keys/', label: 'Keys', count: scenes.keys.count, current: current === 'keys' },
+      {
+        href: '/keys/commands/',
+        label: 'Commands',
+        count: scenes.commands.count,
+        current: current === 'commands',
+      },
+    ];
+    write(
+      '/keys/',
+      frame({
+        title: 'Keys',
+        place: 'keys',
+        wide: true,
+        tabs: tabs('keys'),
+        tabsLabel: 'Kinds of bindings',
+        body: `<h1>Keys</h1><p class="lead">Every key the repositories document in a table, ${scenes.keys.count} in all. The chip leads to the page that says more.</p>${scenes.keys.body}`,
+      }),
+    );
+    write(
+      '/keys/commands/',
+      frame({
+        title: 'Commands',
+        place: 'keys',
+        wide: true,
+        tabs: tabs('commands'),
+        tabsLabel: 'Kinds of bindings',
+        body: `<h1>Commands</h1><p class="lead">Every command the repositories document in a table, ${scenes.commands.count} in all.</p>${scenes.commands.body}`,
+      }),
+    );
+  }
+  if (has.glossary)
+    write(
+      '/glossary/',
+      frame({
+        title: 'Glossary',
+        place: 'glossary',
+        tabs: scenes.glossary.tabs,
+        tabsLabel: 'Letters',
+        body: `<h1>Glossary</h1><p class="lead">${count(scenes.glossary.count, 'term')} from the glossaries of the repositories. A term that several of them explain alike stands once, with all of them named.</p>${scenes.glossary.body}`,
+      }),
+    );
+
+  write('/map/', frame({ title: 'Map', place: 'map', wide: true, body: mapBody(repos, pages) }));
+  const about = {
+    repos: 'Every repository, by area',
+    pages: 'All pages by title',
+    workflows: 'How each tool is meant to be used',
+    keys: 'Keys and commands of all tools in one table',
+    glossary: 'The terms of all glossaries',
+    map: 'Which repository links to which',
+  };
   write(
     '/about/',
     frame({
       title: 'About',
-      body: `<h1>About this site</h1><p>It is a static site, rebuilt from the repositories. No account, no tracking.</p>
+      place: 'about',
+      body: `<h1>About this site</h1><p class="lead">A static site, rebuilt from the repositories every night. No account, no tracking, nothing loaded from another host.</p>
 <ol class="diagram"><li>Clone the listed repositories without any credentials</li><li>Render README, docs and Vim help</li><li>Turn links between files and repositories into links between pages</li><li>Check links and index the text for search</li><li>Publish with GitHub Pages</li></ol>
-<p>Found something wrong in a text? Each page has a link to its source on GitHub.</p>`,
+<h2 id="places">Places</h2><ul class="cards">${places
+        .filter((p) => about[p.id])
+        .map((p) => `<li><a href="${p.href}">${p.label}</a><p>${about[p.id]}</p></li>`)
+        .join('')}</ul>
+<h2 id="reading">Reading</h2><p>Press <kbd>/</kbd> to search everything; the search can be narrowed to an area or a kind of page. A picture opens in a viewer with zoom. The panel on the right holds the outline of a page and the pages it is linked with, in both directions.</p>
+<p>Found something wrong in a text? The button <b>Source</b> of each page leads to its file on GitHub.</p>`,
     }),
   );
   write(
@@ -334,7 +515,7 @@ function mapBody(repos, pages) {
         `<tr><th scope="row">${link(r.name)}</th><td>${inbound.get(r.name).length}</td><td>${[...(edges.get(r.name) ?? [])].sort().map(link).join(', ')}</td></tr>`,
     )
     .join('');
-  return `<h1>Map</h1><p>Which repository links to which in its documentation. A bigger dot is linked from more repositories.</p>
+  return `<h1>Map</h1><p class="lead">Which repository links to which in its documentation. A bigger dot is linked from more repositories.</p>
 <svg class="graph" viewBox="-450 -450 900 900" role="img" aria-label="Ring of repositories with their links; the table below holds the same">${lines}${nodes}</svg>
 <div class="scroll" role="region" aria-label="Links between repositories" tabindex="0"><table><thead><tr><th scope="col">Repository</th><th scope="col">Linked from</th><th scope="col">Links to</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }

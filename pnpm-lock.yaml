@@ -11,6 +11,9 @@ importers:
       github-slugger:
         specifier: 2.0.0
         version: 2.0.0
+      highlight.js:
+        specifier: 11.13.0
+        version: 11.13.0
       markdown-it:
         specifier: 15.2.2
         version: 15.2.2
@@ -171,6 +174,10 @@ packages:
   github-slugger@2.0.0:
     resolution: {integrity: sha512-IaOQ9puYtjrkq7Y0Ygl9KDZnrf/aiUJYUpVf89y8kyaxbRG7Y1SrX/jaumrv81vc61+kiMempujsM3Yw7w5qcw==}
 
+  highlight.js@11.13.0:
+    resolution: {integrity: sha512-eyn4tCkC3kKevzvqd8cCxa2q32BRvWj9unB3+4X+2O1JYYuet+bOcKi5eSmnj/T4efffovvinVoYZa0qO/PgQw==}
+    engines: {node: '>=20.0.0'}
+
   htmlparser2@12.0.0:
     resolution: {integrity: sha512-Tz7u1i95/g2x2jz81+x0FBVhBhY5aRTvD3tXXdFaljuNdzDLJ8UGNRrTcj2cgQvAg3iW/h77Fz15nLW0L0CrZw==}
     engines: {node: '>=20.19.0'}
@@ -323,6 +330,8 @@ snapshots:
   escape-string-regexp@4.0.0: {}
 
   github-slugger@2.0.0: {}
+
+  highlight.js@11.13.0: {}
 
   htmlparser2@12.0.0:
     dependencies:

@@ -1,15 +1,82 @@
 // Markdown and Vim help to safe HTML, with every link rewritten to stay on the site.
-import { posix } from 'node:path';
+import { closeSync, openSync, readSync } from 'node:fs';
+import { join, posix } from 'node:path';
 import GithubSlugger from 'github-slugger';
+import hljs from 'highlight.js/lib/common';
+import http from 'highlight.js/lib/languages/http';
+import powershell from 'highlight.js/lib/languages/powershell';
+import vim from 'highlight.js/lib/languages/vim';
 import MarkdownIt from 'markdown-it';
 import sanitize from 'sanitize-html';
 
-const md = new MarkdownIt({ html: true, linkify: true });
+hljs.registerLanguage('vim', vim);
+hljs.registerLanguage('powershell', powershell);
+hljs.registerLanguage('http', http);
+
+// names a fence may carry for a language the highlighter knows under another one
+const LANGS = {
+  sh: 'bash',
+  zsh: 'bash',
+  ps1: 'powershell',
+  jsonc: 'json',
+  viml: 'vim',
+  'ascii-c': 'c',
+};
+
+const md = new MarkdownIt({
+  html: true,
+  linkify: true,
+  highlight(code, name) {
+    const lang = LANGS[name.toLowerCase()] ?? name.toLowerCase();
+    if (!hljs.getLanguage(lang)) return '';
+    const html = hljs.highlight(code, { language: lang, ignoreIllegals: true }).value;
+    // LuaLS annotations are comments to the highlighter: the tag and the name it declares stand out
+    return lang === 'lua'
+      ? html.replace(
+          /(<span class="hljs-comment">---)@(\w+)( +)?([\w.]+)?/g,
+          (_, open, tag, gap = '', name = '') =>
+            `${open}<span class="hljs-doctag">@${tag}</span>${gap}${name ? `<span class="hljs-title">${name}</span>` : ''}`,
+        )
+      : html;
+  },
+});
+md.core.ruler.push('site_blocks', (state) => {
+  const { tokens } = state;
+  for (let i = 0; i < tokens.length; i++) {
+    const inline = tokens[i + 2];
+    const first = inline?.type === 'inline' ? inline.children[0] : null;
+    if (first?.type !== 'text' || tokens[i + 1].type !== 'paragraph_open') continue;
+    if (tokens[i].type === 'list_item_open') {
+      // GitHub task lists: "- [ ] open" and "- [x] done"
+      const box = /^\[([ xX])\] /.exec(first.content);
+      if (!box) continue;
+      first.content = first.content.slice(box[0].length);
+      const input = new state.Token('html_inline', '', 0);
+      input.content = `<input type="checkbox" disabled${box[1] === ' ' ? '' : ' checked'}> `;
+      inline.children.unshift(input);
+      tokens[i].attrSet('class', 'task');
+    } else if (tokens[i].type === 'blockquote_open') {
+      // GitHub alerts: "> [!NOTE]" and its four siblings
+      const kind = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/.exec(first.content);
+      if (!kind) continue;
+      first.content = first.content.slice(kind[0].length);
+      if (!first.content && inline.children[1]?.type === 'softbreak') inline.children.splice(1, 1);
+      const title = new state.Token('html_inline', '', 0);
+      const name = kind[1].toLowerCase();
+      title.content = `<strong class="alert-title">${name[0].toUpperCase()}${name.slice(1)}</strong> `;
+      inline.children.unshift(title);
+      tokens[i].attrSet('class', `alert alert-${name}`);
+    }
+  }
+});
+
 md.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const IMAGE = /\.(png|jpe?g|gif|webp|avif|svg)$/i;
+// what a page may link to or play and the site then serves itself
+const FILE = /\.(pdf|mp4|webm)$/i;
 
 function safeDecode(s) {
   try {
@@ -48,6 +115,8 @@ function resolveInRepo(repo, target, anchor, site) {
   if (page) return { href: page + hash, page, anchor };
   if (IMAGE.test(target) && repo.files.has(target))
     return { href: `/_img/${repo.name}/${target}`, image: target };
+  if (FILE.test(target) && repo.files.has(target))
+    return { href: `/_files/${repo.name}/${target}`, file: target };
   const web = `https://github.com/${site.owner}/${repo.name}`;
   if (repo.files.has(target))
     return { href: `${web}/blob/main/${encodeURI(target)}${hash}`, external: true };
@@ -91,10 +160,30 @@ function resolveRemote(url, site) {
   return { href: url, external: true };
 }
 
-/** `ctx` collects: links (page targets), images, dead. */
+/** Width and height of a PNG or GIF, read from its first bytes; nothing for other formats. */
+export function pictureSize(file) {
+  let fd;
+  try {
+    fd = openSync(file, 'r');
+    const head = Buffer.alloc(24);
+    if (readSync(fd, head, 0, 24, 0) < 24) return null;
+    if (head.toString('latin1', 1, 4) === 'PNG')
+      return { width: head.readUInt32BE(16), height: head.readUInt32BE(20) };
+    if (head.toString('latin1', 0, 3) === 'GIF')
+      return { width: head.readUInt16LE(6), height: head.readUInt16LE(8) };
+    return null;
+  } catch {
+    return null;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+}
+
+/** `ctx` collects: links (page targets), images, files, dead. */
 export function renderMarkdown(source, repo, from, site, ctx) {
   const slugger = new GithubSlugger();
-  const tokens = md.parse(source, {});
+  // front matter is data about the file, not text of the page
+  const tokens = md.parse(source.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n/, ''), {});
   const headings = [];
   for (let i = 0; i < tokens.length; i++) {
     if (tokens[i].type !== 'heading_open') continue;
@@ -103,8 +192,14 @@ export function renderMarkdown(source, repo, from, site, ctx) {
       .map((t) => t.content)
       .join('');
     const id = slugger.slug(text);
+    const level = Number(tokens[i].tag[1]);
     tokens[i].attrSet('id', id);
-    headings.push({ level: Number(tokens[i].tag[1]), text, id });
+    headings.push({ level, text, id });
+    if (level === 1 || !text) continue;
+    // a link to the section itself, always there: nothing on these pages waits for a hover
+    const link = new tokens[i].constructor('html_inline', '', 0);
+    link.content = ` <a class="anchor" href="#${esc(id)}" aria-label="Link to this section" data-pagefind-ignore>#</a>`;
+    tokens[i + 1].children.push(link);
   }
   return {
     html: clean(md.renderer.render(tokens, md.options, {}), repo, from, site, ctx),
@@ -116,11 +211,25 @@ function link(value, repo, from, site, ctx) {
   const to = resolveLink(value, repo, from, site);
   if (to.dead) ctx.dead.push({ from: `${repo.name}/${from}`, to: to.dead });
   if (to.image) ctx.images.set(to.href, { repo: to.repo ?? repo, path: to.image });
+  if (to.file) ctx.files?.set(to.href, { repo: to.repo ?? repo, path: to.file });
   if (to.page) ctx.links.push({ page: to.page, anchor: to.anchor });
   return to;
 }
 
 function clean(html, repo, from, site, ctx) {
+  const media = (tagName, attribs) => {
+    const to = attribs.src ? link(attribs.src, repo, from, site, ctx) : null;
+    if (attribs.src && !to.file) return { tagName: 'span', attribs: {} };
+    const { src, autoplay, ...rest } = attribs;
+    return {
+      tagName,
+      attribs: {
+        ...rest,
+        ...(to ? { src: to.href } : {}),
+        ...(tagName === 'video' ? { controls: '', preload: 'metadata' } : {}),
+      },
+    };
+  };
   const out = sanitize(html, {
     allowedTags: [
       ...sanitize.defaults.allowedTags.filter((t) => t !== 'iframe'),
@@ -135,14 +244,36 @@ function clean(html, repo, from, site, ctx) {
       'kbd',
       'sup',
       'sub',
+      'input',
+      'video',
+      'source',
     ],
     allowedAttributes: {
-      a: ['href', 'id', 'name', 'title', 'class', 'rel'],
+      a: ['href', 'id', 'name', 'title', 'rel', 'class', 'aria-label', 'data-pagefind-ignore'],
       img: ['src', 'alt', 'width', 'height', 'title', 'loading'],
+      input: ['type', 'disabled', 'checked'],
+      video: ['src', 'controls', 'preload', 'width', 'height', 'muted', 'loop'],
+      source: ['src', 'type'],
       '*': ['id', 'align', 'colspan', 'rowspan', 'open', 'start'],
+      li: ['class'],
+      blockquote: ['class'],
+      strong: ['class'],
+      span: ['class'],
       code: ['class'],
     },
+    // a class only where this renderer writes one itself, and only those: a repository cannot dress its text
+    // as a part of the page frame
+    allowedClasses: {
+      a: ['anchor'],
+      li: ['task'],
+      blockquote: ['alert', 'alert-*'],
+      strong: ['alert-title'],
+      span: ['hljs-*'],
+      code: ['language-*'],
+    },
     allowedSchemes: ['http', 'https', 'mailto'],
+    // a form control of a repository is never one of ours: only the box of a task list stays
+    exclusiveFilter: (frame) => frame.tag === 'input' && frame.attribs.type !== 'checkbox',
     transformTags: {
       a: (tagName, attribs) => {
         const { href, ...rest } = attribs;
@@ -158,8 +289,31 @@ function clean(html, repo, from, site, ctx) {
         const to = link(attribs.src ?? '', repo, from, site, ctx);
         // no picture is loaded from somewhere else: the page must not tell other hosts who reads it
         if (!to.image) return { tagName: 'span', attribs: {} };
-        return { tagName, attribs: { ...attribs, src: to.href, loading: 'lazy' } };
+        // the real size keeps the text from jumping while pictures load
+        const size =
+          attribs.width || attribs.height
+            ? null
+            : pictureSize(join((to.repo ?? repo).dir, to.image));
+        return {
+          tagName,
+          attribs: {
+            ...attribs,
+            src: to.href,
+            loading: 'lazy',
+            ...(size ? { width: String(size.width), height: String(size.height) } : {}),
+          },
+        };
       },
+      input: (tagName, attribs) => ({
+        tagName,
+        attribs: {
+          type: attribs.type ?? '',
+          disabled: '',
+          ...('checked' in attribs ? { checked: '' } : {}),
+        },
+      }),
+      video: media,
+      source: media,
     },
   });
   return (
@@ -174,6 +328,11 @@ function clean(html, repo, from, site, ctx) {
         '<div class="scroll" role="region" aria-label="Table" tabindex="0"><table',
       )
       .replace(/<\/table>/g, '</table></div>')
+      // a code block says which language it holds
+      .replace(
+        /<pre><code class="language-([\w+#.-]+)">/g,
+        '<pre tabindex="0" data-lang="$1"><code>',
+      )
       .replace(/<pre>/g, '<pre tabindex="0">')
   );
 }
@@ -201,4 +360,21 @@ export function renderHelp(source, page, tags) {
 
 export function helpTags(source) {
   return [...source.matchAll(TAG_DEF)].map((m) => m[1]);
+}
+
+/**
+ * The sections of a help file: a title line that ends in a *tag*, right below a ruler of = or -.
+ * The tag is the anchor renderHelp writes anyway.
+ */
+export function helpHeadings(source) {
+  const lines = source.split(/\r?\n/);
+  const out = [];
+  for (let i = 1; i < lines.length; i++) {
+    const ruler = /^(=|-){20,}\s*$/.exec(lines[i - 1]);
+    const title = /^(\S.*?)\s+\*([^\s*]+)\*\s*$/.exec(lines[i]);
+    if (!ruler || !title) continue;
+    const text = title[1].replace(/\s+\*[^\s*]+\*/g, '').trim();
+    out.push({ level: ruler[1] === '=' ? 2 : 3, text, id: title[2] });
+  }
+  return out;
 }

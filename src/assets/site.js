@@ -1,4 +1,5 @@
-// Theme switch and search. Reading the site works without this file.
+// Theme switch, search and the help dialog; the shell and what a page needs are loaded from here.
+// Reading the site works without this file.
 import { liveSearch } from './search.js';
 
 const theme = document.querySelector('#ui--theme');
@@ -9,7 +10,7 @@ const NEXT = { 'light dark': 'light', light: 'dark', dark: 'light dark' };
 // the manual switch needs light-dark(); without it the system setting stays in charge
 if (CSS.supports('color', 'light-dark(red, red)')) {
   const show = () => {
-    theme.textContent = `Theme: ${NAMES[meta.content]}`;
+    theme.lastElementChild.textContent = `Theme: ${NAMES[meta.content]}`;
   };
   theme.hidden = false;
   show();
@@ -58,8 +59,20 @@ function show() {
   search.warmUp();
 }
 
-open.hidden = false;
-open.addEventListener('click', show);
+for (const button of [open, document.querySelector('#ui--search-tab')]) {
+  button.hidden = false;
+  button.addEventListener('click', show);
+}
+
+const keys = document.querySelector('#ui--keys');
+const keysOpen = document.querySelector('#ui--keys-open');
+keysOpen.hidden = false;
+const openKeys = () => {
+  if (!keys.open) keys.showModal();
+};
+// the button opens the dialog by itself where the browser knows command buttons
+if (!('commandForElement' in HTMLButtonElement.prototype))
+  keysOpen.addEventListener('click', openKeys);
 const area = document.querySelector('#ui--area');
 const kind = document.querySelector('#ui--kind');
 const update = () => search.input(input.value, { area: area.value, kind: kind.value });
@@ -73,24 +86,28 @@ document.addEventListener('keydown', (event) => {
   if (slash || command) {
     event.preventDefault();
     show();
+  } else if (event.key === '?' && !typing) {
+    openKeys();
   }
 });
 
-// closedby="any" is not everywhere yet: a click on the backdrop closes the dialog there too
+// closedby="any" is not everywhere yet: a click on the backdrop closes a dialog there too
 if (!('closedBy' in HTMLDialogElement.prototype)) {
-  dialog.addEventListener('click', (event) => {
-    if (event.target !== dialog) return;
-    const box = dialog.getBoundingClientRect();
+  document.addEventListener('click', (event) => {
+    const box = event.target;
+    if (!(box instanceof HTMLDialogElement) || box.getAttribute('closedby') !== 'any') return;
+    const at = box.getBoundingClientRect();
     const inside =
-      event.clientX >= box.left &&
-      event.clientX <= box.right &&
-      event.clientY >= box.top &&
-      event.clientY <= box.bottom;
-    if (!inside) dialog.close();
+      event.clientX >= at.left &&
+      event.clientX <= at.right &&
+      event.clientY >= at.top &&
+      event.clientY <= at.bottom;
+    if (!inside) box.close();
   });
 }
 
-// on a narrow screen the page lists start closed
-if (matchMedia('(max-width: 61.99rem)').matches) {
-  for (const details of document.querySelectorAll('.side details')) details.open = false;
-}
+// each part only where a page has a use for it
+import('./shell.js');
+if (document.querySelector('main img[src^="/_img/"], main a[href^="/_files/"]'))
+  import('./viewer.js');
+if (document.querySelector('main table, main pre')) import('./tables.js');
