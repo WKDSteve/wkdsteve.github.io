@@ -15,11 +15,12 @@
   "scripts": {
     "clone": "node src/fetch.mjs",
     "build": "node src/build.mjs",
+    "budget": "node src/budget.mjs",
     "preview": "node src/serve.mjs",
     "test": "node --test \"test/*.test.mjs\"",
     "lint:css": "biome lint --only=suspicious/useBaseline src",
     "lint:legacy": "node lint/legacy-gate.mjs && node --test lint/legacy-gate.check.mjs",
-    "verify": "pnpm test && pnpm lint:css && pnpm lint:legacy && pnpm build"
+    "verify": "pnpm test && pnpm lint:css && pnpm lint:legacy && pnpm build && pnpm budget"
   },
   "dependencies": {
     "github-slugger": "2.0.0",

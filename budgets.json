@@ -1,0 +1,30 @@
+{
+  "comment": "Size limits of dist/, checked by src/budget.mjs after the build. \"gzip\" counts what a visitor downloads, \"bytes\" the file as it is. Measured on 2026-12-28 with 54 repositories: largest page 110 kB gzip, pictures 16.1 MB, 3639 files with 71.7 MB. Raise a number only with a reason in the commit.",
+  "rules": [
+    { "name": "page (html, gzip)", "ext": [".html"], "measure": "gzip", "perFile": 130000 },
+    {
+      "name": "own scripts (gzip)",
+      "ext": [".js"],
+      "dir": "_assets",
+      "measure": "gzip",
+      "perFile": 4000,
+      "total": 8000
+    },
+    {
+      "name": "styles (gzip)",
+      "ext": [".css"],
+      "dir": "_assets",
+      "measure": "gzip",
+      "total": 8000
+    },
+    {
+      "name": "pictures",
+      "ext": [],
+      "dir": "_img",
+      "measure": "bytes",
+      "perFile": 1000000,
+      "total": 24000000
+    },
+    { "name": "everything", "ext": [], "measure": "bytes", "total": 110000000 }
+  ]
+}

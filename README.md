@@ -28,10 +28,11 @@ line, gitignored). The list is not part of this repository.
 | --------- | ------------------------------------------------------------------------------------- |
 | Links     | an internal link or anchor is dead and not in `dead-links.baseline.json`              |
 | Deny list | the list is missing, or a term of it is in any output file, the search index included |
+| Size      | a page, the scripts, a picture or the whole site is over its limit in `budgets.json`  |
 
 A dead link is fixed where it is written. `pnpm build -- --write-baseline` records the known ones again.
 
-## Before the first deploy
+## Settings of the repository
 
 1. Settings → Pages → Source: **GitHub Actions**.
 2. Settings → Secrets and variables → Actions: the secret `DOCS_DENY`.

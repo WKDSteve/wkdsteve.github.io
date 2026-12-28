@@ -37,6 +37,7 @@ jobs:
       - run: pnpm build
         env:
           DOCS_DENY: ${{ secrets.DOCS_DENY }}
+      - run: pnpm budget
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: dist
