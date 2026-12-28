@@ -1,0 +1,70 @@
+// The page frame. One inline script (theme before first paint), everything else from /_assets/.
+import { createHash } from 'node:crypto';
+import { esc } from './render.mjs';
+
+export const SITE_NAME = 'wkd docs';
+
+const BOOT = `try{var t=localStorage.getItem("color-scheme");if(t==="light"||t==="dark")document.querySelector('meta[name="color-scheme"]').content=t}catch(e){}`;
+const BOOT_HASH = createHash('sha256').update(BOOT).digest('base64');
+
+const CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'wasm-unsafe-eval' 'sha256-${BOOT_HASH}'`,
+  "style-src 'self'",
+  "img-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+].join('; ');
+
+export function layout({
+  title,
+  body,
+  nav = '',
+  aside = '',
+  index = false,
+  group = '',
+  kind = '',
+}) {
+  const main = index
+    ? `<main id="main" data-pagefind-body>
+${group ? `<span hidden data-pagefind-filter="area">${esc(group)}</span><span hidden data-pagefind-filter="kind">${esc(kind)}</span>` : ''}${body}</main>`
+    : `<main id="main">${body}</main>`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${CSP}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>${BOOT}</script>
+<title>${esc(title === SITE_NAME ? title : `${title} · ${SITE_NAME}`)}</title>
+<link rel="stylesheet" href="/_assets/site.css">
+<script type="module" src="/_assets/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<a class="brand" href="/">${SITE_NAME}</a>
+<nav aria-label="Site"><a href="/a-z/">All pages</a> <a href="/map/">Map</a> <a href="/about/">About</a></nav>
+<button type="button" id="search-open" hidden>Search <kbd>/</kbd></button>
+<button type="button" id="theme" hidden>Theme: system</button>
+</header>
+<div class="frame${nav ? ' has-nav' : ''}${aside ? ' has-aside' : ''}">
+${nav}
+${main}
+${aside}
+</div>
+<dialog id="search" closedby="any" aria-label="Search">
+<form method="dialog"><button>Close</button></form>
+<label for="q">Search all documentation</label>
+<input id="q" type="search" autocomplete="off" autofocus>
+<p id="status" role="status"></p>
+<ol id="results"></ol>
+</dialog>
+</body>
+</html>
+`;
+}

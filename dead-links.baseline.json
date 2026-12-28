@@ -1,0 +1,12 @@
+[
+  "fileops.nvim/docs/FEATURES/OPERATIONS.md -> fileops.nvim/docs/commands.md#file-delete",
+  "github_stats.nvim/templates/vault/README.md -> github_stats.nvim/templates/vault/{{PLUGIN_HOME}}",
+  "lib.nvim/lua/lib/nvim/notify/README.md -> lib.nvim/lua/lib/nvim/notify/README.md#global-default-notifysetup-popup--true",
+  "runtime-analysis.nvim/docs/IDEAS.md -> runtime-analysis.nvim/docs/IDEAS.md#1-runtime-analysis--documentationnvim--beyond-the-join-already-planned",
+  "runtime-analysis.nvim/docs/IDEAS.md -> runtime-analysis.nvim/docs/IDEAS.md#11-churn--call-count--built-2026-08-20-documentationnvim-103ceb7",
+  "runtime-analysis.nvim/docs/IDEAS.md -> runtime-analysis.nvim/docs/IDEAS.md#12-auto-coverage--telemetry--built-2026-08-20-documentationnvim-103ceb7",
+  "testing.nvim/docs/SHEETS.md -> testing.nvim/docs/SHEETS.md#browser-sheets-enginebrowser",
+  "testing.nvim/docs/SHEETS.md -> testing.nvim/docs/SHEETS.md#desktop-sheets-enginedesktop",
+  "ui.nvim/docs/modules.md -> ui.nvim/docs/modules.md#what-is-deliberately-not-here",
+  "ui.nvim/lua/ui/kit/README.md -> ui.nvim/docs/modules.md#the-kit-exists-twice-on-purpose"
+]

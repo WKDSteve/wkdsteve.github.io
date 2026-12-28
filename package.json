@@ -1,0 +1,34 @@
+{
+  "name": "wkdsteve.github.io",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Documentation of the public wkd repositories as one linked, searchable static site.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.1",
+    "pnpm": ">=10"
+  },
+  "packageManager": "pnpm@10.29.2",
+  "browserslist": [
+    "baseline widely available"
+  ],
+  "scripts": {
+    "fetch": "node src/fetch.mjs",
+    "build": "node src/build.mjs",
+    "preview": "node src/serve.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "lint:css": "biome lint --only=suspicious/useBaseline src",
+    "lint:legacy": "node lint/legacy-gate.mjs && node --test lint/legacy-gate.check.mjs",
+    "verify": "pnpm test && pnpm lint:css && pnpm lint:legacy && pnpm build"
+  },
+  "dependencies": {
+    "github-slugger": "2.0.0",
+    "markdown-it": "15.2.2",
+    "sanitize-html": "2.19.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "modern-web-guidance": "1.0.0",
+    "pagefind": "1.6.0"
+  }
+}

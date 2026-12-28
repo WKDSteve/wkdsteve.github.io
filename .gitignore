@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.repos/
+# local copy of the deny list, never committed (CI takes it from a secret)
+deny.local
+.env
+*.log
