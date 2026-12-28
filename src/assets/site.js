@@ -1,5 +1,5 @@
 // Theme switch and search. Reading the site works without this file.
-const theme = document.querySelector('#theme');
+const theme = document.querySelector('#ui--theme');
 const meta = document.querySelector('meta[name="color-scheme"]');
 const NAMES = { 'light dark': 'system', light: 'light', dark: 'dark' };
 const NEXT = { 'light dark': 'light', light: 'dark', dark: 'light dark' };
@@ -23,11 +23,11 @@ if (CSS.supports('color', 'light-dark(red, red)')) {
   });
 }
 
-const dialog = document.querySelector('#search');
-const open = document.querySelector('#search-open');
-const input = document.querySelector('#q');
-const results = document.querySelector('#results');
-const status = document.querySelector('#status');
+const dialog = document.querySelector('#ui--search');
+const open = document.querySelector('#ui--search-open');
+const input = document.querySelector('#ui--q');
+const results = document.querySelector('#ui--results');
+const status = document.querySelector('#ui--status');
 
 let pagefind;
 let latest = 0;

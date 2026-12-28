@@ -49,20 +49,20 @@ ${group ? `<span hidden data-pagefind-filter="area">${esc(group)}</span><span hi
 <header>
 <a class="brand" href="/">${SITE_NAME}</a>
 <nav aria-label="Site"><a href="/a-z/">All pages</a> <a href="/map/">Map</a> <a href="/about/">About</a></nav>
-<button type="button" id="search-open" hidden>Search <kbd>/</kbd></button>
-<button type="button" id="theme" hidden>Theme: system</button>
+<button type="button" id="ui--search-open" hidden>Search <kbd>/</kbd></button>
+<button type="button" id="ui--theme" hidden>Theme: system</button>
 </header>
 <div class="frame${nav ? ' has-nav' : ''}${aside ? ' has-aside' : ''}">
 ${nav}
 ${main}
 ${aside}
 </div>
-<dialog id="search" closedby="any" aria-label="Search">
+<dialog id="ui--search" closedby="any" aria-label="Search">
 <form method="dialog"><button>Close</button></form>
-<label for="q">Search all documentation</label>
-<input id="q" type="search" autocomplete="off" autofocus>
-<p id="status" role="status"></p>
-<ol id="results"></ol>
+<label for="ui--q">Search all documentation</label>
+<input id="ui--q" type="search" autocomplete="off" autofocus>
+<p id="ui--status" role="status"></p>
+<ol id="ui--results"></ol>
 </dialog>
 </body>
 </html>

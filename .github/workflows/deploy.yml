@@ -32,7 +32,7 @@ jobs:
       - run: pnpm lint:css
       - run: pnpm lint:legacy
       # anonymous clones: the workflow has no token for any other repository
-      - run: pnpm fetch
+      - run: pnpm clone
       # fails on a new dead link, a denied word in the output, or a missing DOCS_DENY
       - run: pnpm build
         env:

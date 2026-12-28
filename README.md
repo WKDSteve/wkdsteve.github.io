@@ -7,7 +7,7 @@ over everything, "what links here", light and dark, readable on a phone.
 
 ```bash
 pnpm install
-pnpm fetch      # anonymous clones of the repositories in repos.allow.json into .repos/
+pnpm clone      # anonymous clones of the repositories in repos.allow.json into .repos/
 pnpm build      # writes dist/
 pnpm preview    # http://127.0.0.1:4329/
 ```

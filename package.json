@@ -13,7 +13,7 @@
     "baseline widely available"
   ],
   "scripts": {
-    "fetch": "node src/fetch.mjs",
+    "clone": "node src/fetch.mjs",
     "build": "node src/build.mjs",
     "preview": "node src/serve.mjs",
     "test": "node --test \"test/*.test.mjs\"",

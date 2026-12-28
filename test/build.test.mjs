@@ -54,6 +54,7 @@ before(async () => {
       '![shot](docs/shot.png)',
       '## Uses hush.nvim',
       '## Table',
+      '## Search',
       '| a |',
       '| - |',
       '| b |',
@@ -70,7 +71,8 @@ before(async () => {
   });
   repo('two', {
     'README.md': '# Two\n\nBack to [one](https://github.com/me/one/blob/main/docs/guide.md).\n',
-    'doc/two.txt': '*two.txt*  Help\n\nSee |two-intro|.\n\n*two-intro*\n',
+    'doc/two.txt':
+      "*two.txt*  Help\n\nSee |two-intro| and |'quoted'|.\n\n*two-intro*  *'quoted'*\n",
   });
   out = await build(options());
 });
@@ -132,4 +134,27 @@ test('help tags are anchors and links', () => {
 test('no deny list, no build', () => {
   assert.throws(() => loadDeny({}, new URL('./no-such-file', import.meta.url)), /no deny list/);
   assert.equal(redact('the Hush.nvim way', pattern), 'the (not public) way');
+});
+
+test('a heading of a repository cannot take an id of the page frame', () => {
+  const ids = [...page('r/one').matchAll(/ id="([^"]*)"/g)].map((m) => m[1]);
+  assert.ok(ids.includes('search'));
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test('a quoted help tag links to its anchor', () => {
+  const help = page('r/two/help/two');
+  assert.match(help, /<b id="&#39;quoted&#39;">/);
+  assert.match(help, /href="#'quoted'">&#39;quoted&#39;<\/a>/);
+});
+
+test('every script the workflow calls is one pnpm runs', () => {
+  const root = new URL('..', import.meta.url);
+  const { scripts } = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
+  const workflow = readFileSync(new URL('.github/workflows/deploy.yml', root), 'utf8');
+  const builtin = ['fetch', 'install', 'audit', 'publish', 'pack', 'deploy', 'prune'];
+  for (const [, name] of workflow.matchAll(/run: pnpm ([\w:-]+)/g)) {
+    if (name === 'install') continue;
+    assert.ok(name in scripts && !builtin.includes(name), name);
+  }
 });

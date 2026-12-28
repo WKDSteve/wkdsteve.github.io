@@ -178,18 +178,27 @@ function clean(html, repo, from, site, ctx) {
   );
 }
 
+const TAG_DEF = /(?<=^|\s)\*([^\s*|]+)\*(?=\s|$)/gm;
+
 /** Vim help stays preformatted; *tags* become anchors and |links| to tags of the same repo become links. */
 export function renderHelp(source, page, tags) {
-  const html = esc(source)
-    .replace(/(?<=^|\s)\*([^\s*|]+)\*(?=\s|$)/gm, (_, tag) => `<b id="${tag}">*${tag}*</b>`)
-    .replace(/\|([^\s|]+)\|/g, (all, tag) => {
-      const at = tags.get(tag);
-      if (!at) return all;
-      return `<a href="${at === page ? '' : at}#${encodeURIComponent(tag)}">${tag}</a>`;
-    });
-  return `<pre class="help">${html}</pre>`;
+  // matched on the raw text: a tag like 'option' must stay the same in the anchor and in the link
+  const token = new RegExp(`${TAG_DEF.source}|\\|([^\\s|]+)\\|`, 'gm');
+  let html = '';
+  let end = 0;
+  for (const match of source.matchAll(token)) {
+    const [all, anchor, ref] = match;
+    const at = tags.get(ref);
+    let out = esc(all);
+    if (anchor) out = `<b id="${esc(anchor)}">*${esc(anchor)}*</b>`;
+    else if (at)
+      out = `<a href="${at === page ? '' : at}#${encodeURIComponent(ref)}">${esc(ref)}</a>`;
+    html += esc(source.slice(end, match.index)) + out;
+    end = match.index + all.length;
+  }
+  return `<pre class="help">${html}${esc(source.slice(end))}</pre>`;
 }
 
 export function helpTags(source) {
-  return [...source.matchAll(/(?<=^|\s)\*([^\s*|]+)\*(?=\s|$)/gm)].map((m) => esc(m[1]));
+  return [...source.matchAll(TAG_DEF)].map((m) => m[1]);
 }
