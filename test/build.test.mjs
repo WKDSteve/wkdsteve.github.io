@@ -95,6 +95,17 @@ test('links stay on the site, with anchors', () => {
   assert.match(page('r/one/docs/guide'), /github\.com\/me\/one\/blob\/main\/lua\/x\.lua/);
 });
 
+test('the search can filter by area and kind', () => {
+  const help = page('r/two/help/two');
+  assert.match(help, /data-pagefind-filter="area">All</);
+  assert.match(help, /data-pagefind-filter="kind">help</);
+  assert.match(page('r/one'), /data-pagefind-filter="kind">readme</);
+  assert.match(page('r/one/docs/guide'), /data-pagefind-filter="kind">docs</);
+  assert.match(page('map'), /<option>All<\/option>/);
+  for (const kind of ['readme', 'docs', 'help'])
+    assert.match(page('map'), new RegExp(`<option value="${kind}">`));
+});
+
 test('every page says what links to it', () => {
   assert.match(page('r/one/docs/guide'), /What links here \(2\)/);
 });

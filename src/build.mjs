@@ -31,6 +31,7 @@ export async function build({
   log = console.log,
 } = {}) {
   const pattern = denyPattern(deny);
+  const frame = (options) => layout({ areas: allow.groups, ...options });
   const chosen = allow.repos.filter((r) => !only?.length || only.includes(r.name));
   for (const r of chosen)
     if (hasDenied(r.name, pattern)) throw new Error(`repos.allow.json holds a denied name`);
@@ -131,14 +132,14 @@ ${toc.length > 1 ? `<h2>On this page</h2><ul>${toc.map((h) => `<li><a href="#${e
 <h2>${esc(repo.name)}</h2><ul><li>${esc(repo.group)}</li>${map}<li><a href="${source}" rel="noreferrer">View on GitHub</a></li></ul></aside>`;
     write(
       page.url,
-      layout({
+      frame({
         title: `${page.title} · ${repo.name}`,
         nav: repoNav(repo, pages, page.url),
         aside,
         body: `${crumbs}<span hidden data-pagefind-meta="title">${esc(`${repo.name} › ${page.title}`)}</span>${heading}${page.html}${backlinks}`,
         index: true,
         group: repo.group,
-        kind: page.help ? 'help' : page.path === 'README.md' ? 'readme' : 'docs',
+        kind: kindOf(page),
       }),
     );
   }
@@ -149,7 +150,7 @@ ${toc.length > 1 ? `<h2>On this page</h2><ul>${toc.map((h) => `<li><a href="#${e
     if (!pages.has(url))
       write(
         url,
-        layout({
+        frame({
           title: repo.name,
           nav: repoNav(repo, pages, url),
           body: `<h1>${esc(repo.name)}</h1><p>This repository has no README. Its pages are in the list.</p>`,
@@ -157,7 +158,7 @@ ${toc.length > 1 ? `<h2>On this page</h2><ul>${toc.map((h) => `<li><a href="#${e
       );
   }
 
-  writeOverviews({ repos, pages, allow, write });
+  writeOverviews({ repos, pages, allow, write, frame });
 
   for (const [url, { repo, path }] of ctx.images) {
     if (hasDenied(path, pattern)) continue;
@@ -180,6 +181,12 @@ ${toc.length > 1 ? `<h2>On this page</h2><ul>${toc.map((h) => `<li><a href="#${e
     `build: ${dead.length} dead links (${fresh.length} new), ${leaks.length} files with a denied word`,
   );
   return { pages, dead, fresh, leaks, back };
+}
+
+function kindOf({ help, path }) {
+  if (help) return 'help';
+  if (/(^|\/)glossary\.md$/i.test(path)) return 'glossary';
+  return /(^|\/)readme\.md$/i.test(path) ? 'readme' : 'docs';
 }
 
 function repoNav(repo, pages, current) {
@@ -206,7 +213,7 @@ function repoNav(repo, pages, current) {
   return `<nav class="side" aria-label="Pages of ${esc(repo.name)}"><details open><summary>Pages of ${esc(repo.name)}</summary>${lists}</details></nav>`;
 }
 
-function writeOverviews({ repos, pages, allow, write }) {
+function writeOverviews({ repos, pages, allow, write, frame }) {
   const summary = (repo) => {
     const readme = pages.get(`/r/${repo.name}/`);
     // status banners are quoted blocks: not what the repository is about
@@ -231,7 +238,7 @@ function writeOverviews({ repos, pages, allow, write }) {
     .join('');
   write(
     '/',
-    layout({
+    frame({
       title: SITE_NAME,
       body: `<h1>${SITE_NAME}</h1><p>The READMEs and documentation of ${repos.length} open repositories, linked with each other and searchable. ${pages.size} pages, built from their <code>main</code> branches.</p>${sections}`,
     }),
@@ -250,7 +257,7 @@ function writeOverviews({ repos, pages, allow, write }) {
   const keys = [...letters.keys()].sort();
   write(
     '/a-z/',
-    layout({
+    frame({
       title: 'All pages',
       body: `<h1>All pages</h1><p>${keys.map((k) => `<a href="#l-${k}">${k}</a>`).join(' ')}</p>${keys
         .map(
@@ -267,10 +274,10 @@ function writeOverviews({ repos, pages, allow, write }) {
     }),
   );
 
-  write('/map/', layout({ title: 'Map', body: mapBody(repos, pages) }));
+  write('/map/', frame({ title: 'Map', body: mapBody(repos, pages) }));
   write(
     '/about/',
-    layout({
+    frame({
       title: 'About',
       body: `<h1>About this site</h1><p>It is a static site, rebuilt from the repositories. No account, no tracking.</p>
 <ol class="diagram"><li>Clone the listed repositories without any credentials</li><li>Render README, docs and Vim help</li><li>Turn links between files and repositories into links between pages</li><li>Check links and index the text for search</li><li>Publish with GitHub Pages</li></ol>
@@ -279,7 +286,7 @@ function writeOverviews({ repos, pages, allow, write }) {
   );
   write(
     '/404.html',
-    layout({
+    frame({
       title: 'Not found',
       body: '<h1>Page not found</h1><p><a href="/">Go to the start page</a> or press <kbd>/</kbd> to search.</p>',
     }),

@@ -112,7 +112,8 @@ header nav {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
   color: inherit;
   background: var(--bg);
@@ -324,6 +325,13 @@ dialog label {
 
 dialog input {
   width: 100%;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-block: 0.75rem;
 }
 
 #ui--results {

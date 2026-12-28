@@ -60,7 +60,12 @@ function show() {
 
 open.hidden = false;
 open.addEventListener('click', show);
-input.addEventListener('input', () => search.input(input.value));
+const area = document.querySelector('#ui--area');
+const kind = document.querySelector('#ui--kind');
+const update = () => search.input(input.value, { area: area.value, kind: kind.value });
+input.addEventListener('input', update);
+area.addEventListener('change', update);
+kind.addEventListener('change', update);
 document.addEventListener('keydown', (event) => {
   const typing = event.target.closest?.('input, textarea, select, [contenteditable]');
   const slash = event.key === '/' && !typing;

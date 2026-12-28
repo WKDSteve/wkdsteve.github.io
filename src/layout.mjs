@@ -4,6 +4,14 @@ import { esc } from './render.mjs';
 
 export const SITE_NAME = 'wkd docs';
 
+// what a page is, as the search filter names it
+export const KINDS = [
+  ['readme', 'README'],
+  ['docs', 'Documentation'],
+  ['help', 'Vim help'],
+  ['glossary', 'Glossary'],
+];
+
 const BOOT = `try{var t=localStorage.getItem("color-scheme");if(t==="light"||t==="dark")document.querySelector('meta[name="color-scheme"]').content=t}catch(e){}`;
 const BOOT_HASH = createHash('sha256').update(BOOT).digest('base64');
 
@@ -26,6 +34,7 @@ export function layout({
   index = false,
   group = '',
   kind = '',
+  areas = [],
 }) {
   const main = index
     ? `<main id="main" data-pagefind-body>
@@ -59,8 +68,14 @@ ${aside}
 </div>
 <dialog id="ui--search" closedby="any" aria-label="Search">
 <form method="dialog"><button>Close</button></form>
+<search>
 <label for="ui--q">Search all documentation</label>
-<input id="ui--q" type="search" autocomplete="off" autofocus>
+<input id="ui--q" type="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" autofocus>
+<div class="filters">
+<div><label for="ui--area">Area</label><select id="ui--area"><option value="">All areas</option>${areas.map((a) => `<option>${esc(a)}</option>`).join('')}</select></div>
+<div><label for="ui--kind">Kind</label><select id="ui--kind"><option value="">All kinds</option>${KINDS.map(([value, text]) => `<option value="${value}">${text}</option>`).join('')}</select></div>
+</div>
+</search>
 <p id="ui--status" role="status"></p>
 <ol id="ui--results"></ol>
 </dialog>

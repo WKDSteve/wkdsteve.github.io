@@ -15,11 +15,11 @@ export function liveSearch({ load, show, delay = 200, limit = 20 }) {
     return engine;
   };
 
-  async function run(id, term) {
+  async function run(id, term, filters) {
     try {
       const pagefind = await ready();
       if (id !== latest) return;
-      const found = await pagefind.search(term);
+      const found = await pagefind.search(term, { filters });
       if (id !== latest) return;
       const entries = await Promise.all(found.results.slice(0, limit).map((r) => r.data()));
       if (id !== latest) return;
@@ -32,7 +32,8 @@ export function liveSearch({ load, show, delay = 200, limit = 20 }) {
 
   return {
     warmUp: () => ready().catch(() => {}),
-    input(value) {
+    /** `filters`: Pagefind filter names with the wanted value; an empty value does not filter. */
+    input(value, filters = {}) {
       const id = ++latest;
       const term = value.trim();
       clearTimeout(timer);
@@ -42,7 +43,8 @@ export function liveSearch({ load, show, delay = 200, limit = 20 }) {
       }
       // the old results stay until the new ones are there
       show({ status: 'Searching…' });
-      timer = setTimeout(run, delay, id, term);
+      const wanted = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
+      timer = setTimeout(run, delay, id, term, wanted);
     },
   };
 }

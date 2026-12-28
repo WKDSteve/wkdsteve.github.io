@@ -61,6 +61,23 @@ test('a slow answer to an older term does not replace the newer one', async () =
   assert.deepEqual(states.at(-1), { status: '1 result', entries: [{ url: '/new/' }] });
 });
 
+test('only the chosen filters reach the engine', async () => {
+  const asked = [];
+  const search = liveSearch({
+    load: async () => ({
+      search: async (term, options) => {
+        asked.push([term, options]);
+        return answer(term);
+      },
+    }),
+    show: () => {},
+    delay: 1,
+  });
+  search.input('x', { area: '', kind: 'help' });
+  await sleep(30);
+  assert.deepEqual(asked, [['x', { filters: { kind: 'help' } }]]);
+});
+
 test('a failed load is reported and tried again', async () => {
   const states = [];
   let loads = 0;
