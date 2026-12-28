@@ -1,4 +1,6 @@
 // Theme switch and search. Reading the site works without this file.
+import { liveSearch } from './search.js';
+
 const theme = document.querySelector('#ui--theme');
 const meta = document.querySelector('meta[name="color-scheme"]');
 const NAMES = { 'light dark': 'system', light: 'light', dark: 'dark' };
@@ -29,30 +31,13 @@ const input = document.querySelector('#ui--q');
 const results = document.querySelector('#ui--results');
 const status = document.querySelector('#ui--status');
 
-let pagefind;
-let latest = 0;
-
-function show() {
-  if (!dialog.open) dialog.showModal();
-  input.select();
-}
-
-async function search() {
-  const run = ++latest;
-  const term = input.value.trim();
-  if (!term) {
-    results.replaceChildren();
-    status.textContent = '';
-    return;
-  }
-  try {
-    pagefind ??= await import('/pagefind/pagefind.js');
-    const found = await pagefind.debouncedSearch(term);
-    if (found === null || run !== latest) return;
-    const data = await Promise.all(found.results.slice(0, 20).map((r) => r.data()));
-    if (run !== latest) return;
+const search = liveSearch({
+  load: () => import('/pagefind/pagefind.js'),
+  show({ status: text, entries }) {
+    status.textContent = text;
+    if (!entries) return;
     results.replaceChildren(
-      ...data.map((entry) => {
+      ...entries.map((entry) => {
         const item = document.createElement('li');
         const link = document.createElement('a');
         link.href = entry.url;
@@ -64,15 +49,18 @@ async function search() {
         return item;
       }),
     );
-    status.textContent = `${found.results.length} results`;
-  } catch {
-    status.textContent = 'Search is not available.';
-  }
+  },
+});
+
+function show() {
+  if (!dialog.open) dialog.showModal();
+  input.select();
+  search.warmUp();
 }
 
 open.hidden = false;
 open.addEventListener('click', show);
-input.addEventListener('input', search);
+input.addEventListener('input', () => search.input(input.value));
 document.addEventListener('keydown', (event) => {
   const typing = event.target.closest?.('input, textarea, select, [contenteditable]');
   const slash = event.key === '/' && !typing;
