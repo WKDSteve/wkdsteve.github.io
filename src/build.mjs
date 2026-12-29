@@ -125,7 +125,10 @@ export async function build({
     }
   }
 
+  // every page with an address of its own, for the sitemap (not the page for an address that does not exist)
+  const written = [];
   const write = (url, html) => {
+    if (!url.endsWith('.html')) written.push(url);
     const file = join(dist, decodeURIComponent(url), url.endsWith('.html') ? '' : 'index.html');
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, html);
@@ -259,6 +262,20 @@ export async function build({
   }
 
   writeOverviews({ repos, pages, allow, write, frame, scenes, has, places, count, fans, icons });
+  // for search engines: every page by its full address, and where that list is
+  writeFileSync(
+    join(dist, 'sitemap.xml'),
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[
+      ...new Set(written),
+    ]
+      .sort()
+      .map((url) => `<url><loc>${esc(origin + url)}</loc></url>\n`)
+      .join('')}</urlset>\n`,
+  );
+  writeFileSync(
+    join(dist, 'robots.txt'),
+    `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`,
+  );
 
   for (const [url, { repo, path }] of ctx.images) {
     if (hasDenied(path, pattern)) continue;

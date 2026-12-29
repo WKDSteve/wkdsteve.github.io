@@ -107,3 +107,33 @@ test('the head takes no markup from a title, and leaves out what it was not give
   assert.equal(meta(both, 'description'), 'two lines &quot;quoted&quot;');
   assert.equal(meta(both, 'og:image'), 'https://x.test/a&#34;b.png');
 });
+
+test('the sitemap lists every page once by its full address, and robots.txt says where it is', () => {
+  const map = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
+  const urls = [...map.matchAll(/<url><loc>([^<]*)<\/loc><\/url>/g)].map((m) => m[1]);
+  assert.deepEqual(urls, [...new Set(urls)].sort());
+  for (const url of [
+    '/',
+    '/a-z/',
+    '/about/',
+    '/map/',
+    '/r/plain/',
+    '/r/shown.nvim/',
+    '/r/shown.nvim/docs/usage/',
+  ])
+    assert.ok(urls.includes(`https://me.github.io${url}`), url);
+  // every address is a page of the build, and the page for a missing address is none of them
+  for (const url of urls) {
+    assert.match(url, /^https:\/\/me\.github\.io\/[^?#]*\/$|^https:\/\/me\.github\.io\/$/, url);
+    readFileSync(join(dist, decodeURIComponent(new URL(url).pathname), 'index.html'));
+  }
+  assert.doesNotMatch(map, /404/);
+  assert.match(
+    map,
+    /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">\n/,
+  );
+  assert.equal(
+    readFileSync(join(dist, 'robots.txt'), 'utf8'),
+    'User-agent: *\nAllow: /\n\nSitemap: https://me.github.io/sitemap.xml\n',
+  );
+});
