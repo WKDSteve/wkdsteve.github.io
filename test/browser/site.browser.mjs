@@ -246,12 +246,15 @@ describe('the site in a browser', { skip }, () => {
     await p.until(`location.pathname === '/r/gamma-desktop/'`, 'the page of the variant');
   });
 
-  test('the tile of an app opens its variants, and a click on one leads to it, not to the tile', async () => {
+  test('the tile of an app holds its variants back until the pointer is on it; a click on one leads to it, not to the tile', async () => {
     await pointAt();
     await visit('/');
-    const tile = '.cards > li:has(> a[href="/r/gamma.nvim/"])';
+    const tile = '.cards > li:has(> .card-head > a[href="/r/gamma.nvim/"])';
+    // held back, not hidden: each is there to be clicked before the pointer is on the tile
     every(await variants(tile), 'seen', false);
-    await pointAt(`${tile} > a`);
+    every(await variants(tile), 'hit', true);
+    await pointAt(`${tile} > .card-head > a`);
+    every(await variants(tile), 'seen', true);
     every(await variants(tile), 'hit', true);
     await p.click(`${tile} .family li:nth-child(2) a`);
     await p.until(`location.pathname === '/r/gamma-mobile/'`, 'the page of the variant');
