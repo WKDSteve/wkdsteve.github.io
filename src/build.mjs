@@ -267,9 +267,12 @@ const MAIN = [
   ['What you get', /^docs\/what-you-get\.md$/i],
   ['Quickstart', /^docs\/quick-?start\.md$/i],
   ['Install', /^docs\/install(ation)?\.md$/i],
+  ['Usage', /^docs\/usage\.md$/i],
+  ['Features', /^docs\/features\.md$/i],
+  ['Views', /^docs\/views\.md$/i],
   ['Configuration', /^docs\/config(uration)?\.md$/i],
   ['Commands', /^docs\/commands\.md$/i],
-  ['Keys', /^docs\/(bindings|keymaps)\.md$/i],
+  ['Keys', /^docs\/(bindings|keymaps|keys)\.md$/i],
   ['Workflow', /^docs\/workflows?\.md$/i],
   ['API', /^docs\/api\.md$/i],
   ['Health', /^docs\/health\.md$/i],
@@ -285,7 +288,31 @@ function repoTabs(repo, pages, current) {
     const href = repo.pages.get(path);
     tabs.push({ href, label, current: href === current });
   }
+  // a repository that names its files its own way (the apps) would show one tab: the files directly in docs/
+  // fill the row, under their own names
+  const taken = new Set(tabs.map((tab) => tab.href));
+  for (const path of [...repo.pages.keys()].sort()) {
+    if (tabs.length >= TABS_FILLED) break;
+    const href = repo.pages.get(path);
+    const name = /^docs\/([^/]+)\.md$/i.exec(path)?.[1];
+    if (!name || taken.has(href) || !pages.has(href)) continue;
+    tabs.push({ href, label: tabLabel(name), current: href === current });
+  }
   return tabs;
+}
+
+/** Up to this many tabs a row is filled with the other files of docs/. */
+const TABS_FILLED = 7;
+const SHORT = /^(ai|api|ci|cli|gpu|ui|faq|lsp)$/i;
+
+/** PROCESSES → Processes, AI-PROTOCOL → AI protocol, quick_start → Quick start. */
+export function tabLabel(name) {
+  const words = name
+    .split(/[-_]+/)
+    .filter(Boolean)
+    .map((word) => (SHORT.test(word) ? word.toUpperCase() : word.toLowerCase()));
+  const text = words.join(' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 const FOLDERS = { '': 'Repository', docs: 'Documentation', doc: 'Vim help' };

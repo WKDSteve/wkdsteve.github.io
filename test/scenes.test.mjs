@@ -6,7 +6,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { build } from '../src/build.mjs';
+import { build, tabLabel } from '../src/build.mjs';
+
+const BETA_TABS = ['Overview', 'Glossary', 'AI protocol', 'Processes'];
 import { helpHeadings, pictureSize } from '../src/render.mjs';
 import { tablesOf, textOf } from '../src/scenes.mjs';
 
@@ -77,6 +79,9 @@ before(async () => {
   repo('beta', {
     'README.md': '# Beta\n\nSee [alpha](https://github.com/me/alpha/blob/main/docs/guide.md).\n',
     'docs/GLOSSARY.md': glossaryOf('| Beta word | Only beta says this. | |\n'),
+    'docs/PROCESSES.md': '# What runs\n\nOne process.\n',
+    'docs/AI-PROTOCOL.md': '# The protocol\n\nWords.\n',
+    'docs/deep/NOTES.md': '# Notes\n\nNo tab for a folder below.\n',
   });
   out = await build({
     reposDir: join(work, 'repos'),
@@ -266,6 +271,27 @@ test('options and health lines are gathered the same way; a table without a defa
     /<td class="key"><code>alpha: ok<\/code><\/td><td>Everything was found<\/td>/,
   );
   assert.match(page('keys'), /<a class="tab" href="\/keys\/health\/">Health <span class="n">1</);
+});
+
+test('a repository with file names of its own gets tabs from the files of docs/', () => {
+  assert.equal(tabLabel('AI-PROTOCOL'), 'AI protocol');
+  assert.equal(tabLabel('PROCESSES'), 'Processes');
+  assert.equal(tabLabel('quick_start'), 'Quick start');
+  const strip = (html) =>
+    html.slice(
+      html.indexOf('<nav class="strip"'),
+      html.indexOf('</nav>', html.indexOf('<nav class="strip"')),
+    );
+  const tabs = [...strip(page('r/beta')).matchAll(/class="tab"[^>]*>([^<]*)</g)].map((m) =>
+    m[1].trim(),
+  );
+  assert.deepEqual(tabs, BETA_TABS);
+  // the known names come first and keep their labels; nothing is listed twice
+  const alpha = [...strip(page('r/alpha')).matchAll(/class="tab"[^>]*>([^<]*)</g)].map((m) =>
+    m[1].trim(),
+  );
+  assert.equal(new Set(alpha).size, alpha.length);
+  assert.equal(alpha[0], 'Overview');
 });
 
 test('a workflow is a path of its sections, on the gathered page and on its own', () => {

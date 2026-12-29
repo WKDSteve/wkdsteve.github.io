@@ -38,11 +38,10 @@ jobs:
         env:
           DOCS_DENY: ${{ secrets.DOCS_DENY }}
       - run: pnpm budget
-      # Core Web Vitals and accessibility of seven pages in the runner's Chrome (lighthouserc.cjs). Informative
-      # until a first run here has confirmed the limits measured on a desktop: then continue-on-error goes.
+      # Core Web Vitals and accessibility of seven pages in the runner's Chrome (lighthouserc.cjs). A page over a
+      # limit fails the build: the first run here (52416498924) passed every assertion without a warning.
       - name: Lighthouse CI
         id: lhci
-        continue-on-error: true
         timeout-minutes: 15
         run: pnpm lhci
       - name: Lighthouse reports

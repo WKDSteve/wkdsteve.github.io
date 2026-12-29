@@ -33,20 +33,20 @@ text and everything is still a link.
 
 What the repositories write is shown as what it is:
 
-| In the repository                                | On the site                                                        |
-| ------------------------------------------------ | ------------------------------------------------------------------ |
-| Fenced code                                      | highlighted, with the language named and a copy button             |
-| `---@class`, `---@field` in Lua code             | the annotation and the name it declares stand out                  |
-| Tables                                           | scroll on their own; a long one gets a filter                      |
-| Pictures of the repository                       | sized, lazy, and open in a viewer with zoom and previous/next      |
-| A link to a PDF, a `<video>` of the repository   | served by the site; the PDF opens in the viewer                    |
-| Task lists, `> [!NOTE]` alerts, `<details>`      | boxes, named notes, folding sections                               |
-| Front matter                                     | left out                                                           |
-| `doc/*.txt`                                      | tags are anchors and links, the sections are the outline           |
-| `docs/GLOSSARY.md` of every repository           | one glossary, a shared meaning written once: `/glossary/`          |
-| A `mermaid` block, a `docs/**/*.mmd` file        | drawn at build time, with its text form and its source             |
-| Key, command, option and health tables           | one table a kind, with a filter: `/keys/`                          |
-| `docs/WORKFLOW.md` and its like                  | numbered stations, and all of them on `/workflows/`                |
+| In the repository                              | On the site                                                   |
+| ---------------------------------------------- | ------------------------------------------------------------- |
+| Fenced code                                    | highlighted, with the language named and a copy button        |
+| `---@class`, `---@field` in Lua code           | the annotation and the name it declares stand out             |
+| Tables                                         | scroll on their own; a long one gets a filter                 |
+| Pictures of the repository                     | sized, lazy, and open in a viewer with zoom and previous/next |
+| A link to a PDF, a `<video>` of the repository | served by the site; the PDF opens in the viewer               |
+| Task lists, `> [!NOTE]` alerts, `<details>`    | boxes, named notes, folding sections                          |
+| Front matter                                   | left out                                                      |
+| `doc/*.txt`                                    | tags are anchors and links, the sections are the outline      |
+| `docs/GLOSSARY.md` of every repository         | one glossary, a shared meaning written once: `/glossary/`     |
+| A `mermaid` block, a `docs/**/*.mmd` file      | drawn at build time, with its text form and its source        |
+| Key, command, option and health tables         | one table a kind, with a filter: `/keys/`                     |
+| `docs/WORKFLOW.md` and its like                | numbered stations, and all of them on `/workflows/`           |
 
 A picture from another host, a script, a form field or a class of the page frame never gets through
 (`src/render.mjs`). A diagram is drawn without a browser (`src/diagrams.mjs`); one that cannot be drawn stays
@@ -61,9 +61,10 @@ The icons (`src/assets/icons/`, `src/static/`) are drawn by `pnpm icons` and com
 | Links     | an internal link or anchor is dead and not in `dead-links.baseline.json`              |
 | Deny list | the list is missing, or a term of it is in any output file, the search index included |
 | Size      | a page, the scripts, a picture or the whole site is over its limit in `budgets.json`  |
+| Vitals    | one of seven pages is over its limit for LCP, CLS or accessibility (`pnpm lhci`)      |
 
-`pnpm lhci` measures seven pages with Lighthouse (LCP, CLS, blocking time, accessibility; `lighthouserc.cjs`). In
-CI it reports and does not fail the build yet.
+The tabs of a repository are its main pages by their usual names (README, quickstart, configuration, …); a
+repository that names its files its own way gets the files directly in `docs/` as tabs, up to seven.
 
 A dead link is fixed where it is written. `pnpm build -- --write-baseline` records the known ones again.
 
