@@ -16,7 +16,7 @@
   ],
   "repos": [
     { "name": "ai.nvim", "group": "AI" },
-    { "name": "buffer-ctx.nvim", "group": "AI" },
+    { "name": "buffer-ctx.nvim", "group": "Files and navigation" },
     { "name": "cascade.nvim", "group": "Editing" },
     { "name": "replacer.nvim", "group": "Editing" },
     { "name": "emojis.nvim", "group": "Editing" },
