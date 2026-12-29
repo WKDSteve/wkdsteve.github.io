@@ -55,10 +55,11 @@ code and the build says where.
 
 An app that exists as several repositories (`name-desktop`, `name-mobile`, `name-web`, `name.nvim`) is one
 family (`src/family.mjs`): the start page of each shows the icons of the others beside its own, each a link to
-that repository. They are read from the names in `repos.allow.json`, nothing else is entered anywhere. Where a
-pointer can hover, the icons fold behind the own one until the pointer is on it or the keyboard is in them; on a
-phone they stand open. Their room is kept either way, and with reduced motion they appear without moving. A
-repository without `assets/icons/<name>/png/<name>-128.png` shows its first letter.
+that repository, and so does its tile on the overview, small and in a corner. They are read from the names in
+`repos.allow.json`, nothing else is entered anywhere. Where a pointer can hover, the icons fold behind the own one
+until the pointer is on it (on the tile) or the keyboard is in them; on a phone they stand open. Their room is
+kept either way, and with reduced motion they appear without moving. A repository without
+`assets/icons/<name>/png/<name>-128.png` shows its first letter.
 
 The icons (`src/assets/icons/`, `src/static/`) are drawn by `pnpm icons` and committed.
 

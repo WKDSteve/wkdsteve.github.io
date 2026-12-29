@@ -244,7 +244,7 @@ export async function build({
       );
   }
 
-  writeOverviews({ repos, pages, allow, write, frame, scenes, has, places, count });
+  writeOverviews({ repos, pages, allow, write, frame, scenes, has, places, count, fans, icons });
 
   for (const [url, { repo, path }] of ctx.images) {
     if (hasDenied(path, pattern)) continue;
@@ -365,7 +365,19 @@ function repoSide(repo, pages, current) {
   return { label: `Pages of ${repo.name}`, head: repo.name, short: 'Pages', html };
 }
 
-function writeOverviews({ repos, pages, allow, write, frame, scenes, has, places, count }) {
+function writeOverviews({
+  repos,
+  pages,
+  allow,
+  write,
+  frame,
+  scenes,
+  has,
+  places,
+  count,
+  fans,
+  icons,
+}) {
   const summary = (repo) => {
     const readme = pages.get(`/r/${repo.name}/`);
     // status banners are quoted blocks: not what the repository is about
@@ -386,7 +398,7 @@ function writeOverviews({ repos, pages, allow, write, frame, scenes, has, places
       return `<h2 class="group" id="g-${i}">${esc(group)} <span class="n">${list.length}</span></h2><ul class="cards">${list
         .map(
           (r) =>
-            `<li><a href="/r/${r.name}/">${esc(r.name)}</a><p>${summary(r)}</p><p class="meta">${count(r.pages.size, 'page')}${[...r.pages.keys()].some((p) => p.endsWith('.txt')) ? ' · Vim help' : ''}</p></li>`,
+            `<li${fans.has(r.name) ? ' class="with-family"' : ''}><a href="/r/${r.name}/">${esc(r.name)}</a><p>${summary(r)}</p><p class="meta">${count(r.pages.size, 'page')}${[...r.pages.keys()].some((p) => p.endsWith('.txt')) ? ' · Vim help' : ''}</p>${fans.has(r.name) ? familyNav(r.name, fans.get(r.name), icons, { card: true }) : ''}</li>`,
         )
         .join('')}</ul>`;
     })

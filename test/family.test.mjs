@@ -217,3 +217,25 @@ test('the fan needs no script and no style of its own in the page, and the viewe
   const viewer = readFileSync(new URL('../src/assets/viewer.js', import.meta.url), 'utf8');
   assert.match(viewer, /closest\('a, \.family'\)/);
 });
+
+test('the tile of a repository on the overview has the small fan: links above the link of the tile', () => {
+  const start = page('');
+  const tile = start.match(
+    /<li class="with-family"><a href="\/r\/app-desktop\/">[\s\S]*?<\/li>\s*<\/ul><\/nav><\/li>/,
+  )?.[0];
+  assert.ok(tile);
+  const links = [...tile.matchAll(/<a href="([^"]*)" aria-label="([^"]*)" title="\2">/g)].map(
+    (m) => m[1],
+  );
+  assert.deepEqual(links, ['/r/app-web/', '/r/app.nvim/']);
+  for (const [img] of tile.matchAll(/<img [^>]*>/g))
+    assert.match(img, / alt="" width="28" height="28" loading="lazy"/);
+  // a repository alone keeps its plain tile
+  assert.match(start, /<li><a href="\/r\/solo\.nvim\/">/);
+  assert.equal(start.match(/class="family family-card"/g).length, 3);
+  const sheet = readFileSync(new URL('../src/assets/site.css', import.meta.url), 'utf8');
+  assert.match(sheet, /\.family-card a::after \{\s*content: none;/);
+  assert.match(sheet, /\.cards li:focus-within \.family-card li/);
+  // an entry of the fan is a list item inside a tile: it must not look like a tile itself
+  assert.match(sheet, /\.family-card li \{[^}]*border: 0;[^}]*background: none;/);
+});

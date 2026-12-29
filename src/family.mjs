@@ -58,18 +58,31 @@ export function iconOf(files, name) {
 }
 
 // a repository without an icon still has a place in the fan: its first letter
-const picture = (name, src, size, alt) =>
+const picture = (name, src, size, alt, lazy = '') =>
   src
-    ? `<img src="${esc(src)}" alt="${esc(alt)}" width="${size}" height="${size}" decoding="async">`
+    ? `<img src="${esc(src)}" alt="${esc(alt)}" width="${size}" height="${size}"${lazy} decoding="async">`
     : `<span class="family-tile"${alt ? ` role="img" aria-label="${esc(alt)}"` : ' aria-hidden="true"'}>${esc(name[0].toUpperCase())}</span>`;
 
 /**
  * The fan on the page of `name`: its own icon, and a link per other variant. `icons` maps a name to the
  * address of its icon (missing: the letter). The links are always in the page, so the keyboard, a reader and
  * a phone reach them; that they fold away until the pointer is on the icon is a matter of the stylesheet.
+ * `card`: the small fan on a tile of the overview.
  */
-export function familyNav(name, family, icons) {
+export function familyNav(name, family, icons, { card = false } = {}) {
   const others = family.members.filter((m) => m.name !== name);
+  // on a tile of the overview: small, without words (the tile names its repository, a link its own), and
+  // loaded when the tile comes near
+  if (card) {
+    const lazy = ' loading="lazy"';
+    const small = others
+      .map(
+        (m) =>
+          `<li><a href="/r/${esc(m.name)}/" aria-label="${esc(m.name)}" title="${esc(m.name)}">${picture(m.name, icons.get(m.name), 28, '', lazy)}</a></li>`,
+      )
+      .join('');
+    return `<nav class="family family-card" aria-label="Variants of ${esc(family.base)}"><span class="family-own">${picture(name, icons.get(name), 28, '', lazy)}</span><ul>${small}</ul></nav>`;
+  }
   const links = others
     .map(
       (m) =>

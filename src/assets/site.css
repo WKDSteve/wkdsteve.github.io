@@ -1865,6 +1865,72 @@ a[href$=".pdf"]::after {
   }
 }
 
+/* the same fan on a tile of the overview: small, in the corner at the end of the tile, open while the pointer
+   is on the tile or the keyboard in it. Its links lie above the link that is the whole tile. */
+.cards .with-family {
+  padding-block-end: 2.9rem;
+}
+
+.family-card {
+  position: absolute;
+  inset: auto 0.6rem 0.5rem auto;
+  flex-direction: row-reverse;
+  flex-wrap: nowrap;
+  margin: 0;
+}
+
+.family-card ul {
+  position: relative;
+  z-index: 1;
+  padding: 0 0.25rem 0 0;
+}
+
+/* an entry of the fan is no tile of its own */
+.family-card li {
+  position: static;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.family-card a {
+  display: block;
+  min-inline-size: 0;
+  padding: 0.125rem;
+  font-weight: 400;
+}
+
+/* not the whole tile: that is the link of the repository itself */
+.family-card a::after {
+  content: none;
+}
+
+.family-card .family-tile,
+.family-card .family-own .family-tile {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+}
+
+@media (hover: hover) {
+  .family-card li {
+    transform: translateX(1.25rem) scale(0.6);
+  }
+
+  .cards li:hover .family-card ul,
+  .cards li:focus-within .family-card ul {
+    pointer-events: auto;
+  }
+
+  .cards li:hover .family-card li,
+  .cards li:focus-within .family-card li {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media print {
   .bar,
   .rail,
