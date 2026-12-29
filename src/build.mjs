@@ -12,7 +12,7 @@ import {
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
-import { collectRepo } from './collect.mjs';
+import { changedFiles, collectRepo } from './collect.mjs';
 import { denyPattern, hasDenied, loadDeny, redact } from './deny.mjs';
 import { diagramFigure } from './diagrams.mjs';
 import { families, familyNav, iconOf, picture } from './family.mjs';
@@ -32,6 +32,7 @@ export async function build({
   only = process.env.DOCS_ONLY?.split(',').filter(Boolean),
   search = true,
   built = new Date().toISOString().slice(0, 10),
+  changedOf = changedFiles,
   log = console.log,
 } = {}) {
   const pattern = denyPattern(deny);
@@ -56,6 +57,7 @@ export async function build({
   const pages = new Map();
   for (const repo of repos) {
     const tags = new Map();
+    const changed = changedOf(repo.dir);
     const sources = new Map();
     for (const [path, url] of repo.pages) {
       sources.set(path, readFileSync(join(repo.dir, path), 'utf8'));
@@ -100,6 +102,7 @@ export async function build({
         links,
         anchors,
         help,
+        changed: changed.get(path) ?? '',
       });
     }
   }
@@ -127,8 +130,10 @@ export async function build({
 
   // every page with an address of its own, for the sitemap (not the page for an address that does not exist)
   const written = [];
-  const write = (url, html) => {
-    if (!url.endsWith('.html')) written.push(url);
+  const write = (url, framed) => {
+    const own = !url.endsWith('.html');
+    if (own) written.push(url);
+    const html = framed(own ? origin + url : '');
     const file = join(dist, decodeURIComponent(url), url.endsWith('.html') ? '' : 'index.html');
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, html);
@@ -153,13 +158,15 @@ export async function build({
   // what a shared link shows where a page says nothing of its own: the site in a sentence, and its icon
   const origin = `https://${allow.owner.toLowerCase()}.github.io`;
   const siteAbout = `The documentation of ${count(repos.length, 'repository', 'repositories')}: READMEs, guides, keys, workflows and help, rebuilt from the sources every night.`;
-  const frame = (options) =>
+  // a page is framed before it has its address: write() gives it, and with it the canonical link
+  const frame = (options) => (canonical) =>
     layout({
       areas: allow.groups,
       places,
       status: siteStatus,
       description: siteAbout,
       image: `${origin}/_assets/icons/apple-touch-icon.png`,
+      canonical,
       ...options,
     });
 
@@ -209,7 +216,7 @@ export async function build({
             .join('')}</ul></details>`
         : '';
     const pictures = (page.html.match(/<img /g) ?? []).length;
-    const about = `<details open><summary>Repository</summary><dl><dt>Name</dt><dd><a href="/r/${repo.name}/">${esc(repo.name)}</a></dd><dt>Area</dt><dd>${esc(repo.group)}</dd><dt>Pages</dt><dd>${repo.pages.size}</dd>${pictures ? `<dt>Pictures</dt><dd>${pictures} on this page</dd>` : ''}</dl></details>`;
+    const about = `<details open><summary>Repository</summary><dl><dt>Name</dt><dd><a href="/r/${repo.name}/">${esc(repo.name)}</a></dd><dt>Area</dt><dd>${esc(repo.group)}</dd><dt>Pages</dt><dd>${repo.pages.size}</dd>${page.changed ? `<dt>Changed</dt><dd><time datetime="${page.changed}">${page.changed}</time></dd>` : ''}${pictures ? `<dt>Pictures</dt><dd>${pictures} on this page</dd>` : ''}</dl></details>`;
     const workflow = isWorkflow(page);
     const start = page.url === `/r/${repo.name}/`;
     const top = start && fans.has(repo.name) ? fan(repo, page.html) : { nav: '', html: page.html };
@@ -269,7 +276,10 @@ export async function build({
       ...new Set(written),
     ]
       .sort()
-      .map((url) => `<url><loc>${esc(origin + url)}</loc></url>\n`)
+      .map(
+        (url) =>
+          `<url><loc>${esc(origin + url)}</loc>${pages.get(url)?.changed ? `<lastmod>${pages.get(url).changed}</lastmod>` : ''}</url>\n`,
+      )
       .join('')}</urlset>\n`,
   );
   writeFileSync(

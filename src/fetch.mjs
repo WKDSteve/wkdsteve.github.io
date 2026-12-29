@@ -33,8 +33,8 @@ async function clone(name) {
       'core.longpaths=true',
       'clone',
       '--quiet',
-      '--depth',
-      '1',
+      // the whole history without the old file contents: the build reads from it when a page last changed
+      '--filter=blob:none',
       `https://github.com/${owner}/${name}.git`,
       target,
     ],

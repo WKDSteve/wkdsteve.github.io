@@ -15,6 +15,36 @@ export function trackedFiles(dir) {
     .map((line) => line.slice(line.indexOf('\t') + 1));
 }
 
+/** The day each file was last changed, from what `git log --format=%x00%cs --name-only` prints (newest first). */
+export function parseChanged(log) {
+  const changed = new Map();
+  for (const commit of log.split('\0').slice(1)) {
+    const [day, ...paths] = commit.split('\n');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+    for (const path of paths) if (path && !changed.has(path)) changed.set(path, day);
+  }
+  return changed;
+}
+
+/**
+ * The day of the last commit of every file of a clone. A clone without its history (a shallow one, or one
+ * without a commit) says nothing: there every file would carry the day of the one commit it has.
+ */
+export function changedFiles(dir) {
+  const git = (args) =>
+    execFileSync('git', ['-C', dir, '-c', 'core.quotepath=false', ...args], {
+      encoding: 'utf8',
+      maxBuffer: 256 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+  try {
+    if (git(['rev-parse', '--is-shallow-repository']).trim() !== 'false') return new Map();
+    return parseChanged(git(['log', '--format=%x00%cs', '--name-only']));
+  } catch {
+    return new Map();
+  }
+}
+
 export function isDoc(path) {
   if (SKIP.test(path) || /(^|\/)(CLAUDE|AGENTS)\.md$/i.test(path)) return false;
   if (/^doc\/[^/]+\.txt$/.test(path)) return true;

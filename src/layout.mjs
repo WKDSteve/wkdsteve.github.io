@@ -97,7 +97,7 @@ ${p.html}</${tag}>`
  * `wide`: the content is a sheet of tiles or a table and takes the room, not the reading width; `cls` names
  * the class of the content itself. `description`: one sentence about the page, already escaped as text of a
  * page (it goes into the head, for search engines and the preview of a shared link); `image`: the full address
- * of the picture of that preview.
+ * of the picture of that preview; `canonical`: the full address of the page itself.
  */
 /** Text that is escaped for a page, made safe inside a quoted attribute too. */
 const attr = (text) => text.replace(/\s+/g, ' ').replace(/"/g, '&quot;');
@@ -124,6 +124,7 @@ export function layout({
   body,
   description = '',
   image = '',
+  canonical = '',
   place = '',
   side = null,
   insp = null,
@@ -177,7 +178,7 @@ ${tabs.length ? `<nav class="strip" aria-label="${esc(tabsLabel)}">${tabs.map(ta
 <meta name="color-scheme" content="light dark">
 <script>${BOOT}</script>
 <title>${esc(title === SITE_NAME ? title : `${title} · ${SITE_NAME}`)}</title>
-${preview(title, description, image)}<link rel="icon" href="/favicon.ico" sizes="32x32">
+${preview(title, description, image)}${canonical ? `<link rel="canonical" href="${esc(canonical)}">\n` : ''}<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/_assets/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/_assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">

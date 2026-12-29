@@ -66,7 +66,10 @@ on a phone the tiles are names only. The search does not index it.
 Every page says in its head what it is about, for search engines and for the preview of a shared link: a page of
 a repository its first sentence (one without a sentence its title and repository) and the icon of the repository,
 an overview the site in a sentence and the icon of the site.
-`sitemap.xml` lists every page by its full address, and `robots.txt` says where it is.
+Every page names its own full address as the canonical one. `sitemap.xml` lists every page by its full address,
+with the day its source file was last changed, and `robots.txt` says where it is. That day is also in the panel
+"About this page". It comes from the history of the repository, so `src/fetch.mjs` clones the whole history, without
+the old file contents; a clone without history shows no day instead of a wrong one.
 
 An app that exists as several repositories (`name-desktop`, `name-mobile`, `name-web`, `name.nvim`) is one
 family (`src/family.mjs`): the start page of each shows the icons of the others beside its own, each a link to

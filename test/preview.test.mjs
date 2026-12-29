@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { build } from '../src/build.mjs';
+import { changedFiles, parseChanged } from '../src/collect.mjs';
 import { layout } from '../src/layout.mjs';
 
 let work;
@@ -48,6 +49,9 @@ before(async () => {
     baseline: [],
     search: false,
     log: () => {},
+    // the fixtures have no commit: what the history of a clone says is given here
+    changedOf: (dir) =>
+      dir.endsWith('shown.nvim') ? new Map([['README.md', '2026-11-03']]) : changedFiles(dir),
   });
 });
 
@@ -97,7 +101,7 @@ test('the overviews describe the site', () => {
 test('the head takes no markup from a title, and leaves out what it was not given', () => {
   const html = layout({ title: 'a "b" <c>', body: '' });
   assert.equal(meta(html, 'og:title'), 'a &#34;b&#34; &#60;c&#62;');
-  assert.doesNotMatch(html, /name="description"|og:description|og:image/);
+  assert.doesNotMatch(html, /name="description"|og:description|og:image|rel="canonical"/);
   const both = layout({
     title: 't',
     body: '',
@@ -110,7 +114,7 @@ test('the head takes no markup from a title, and leaves out what it was not give
 
 test('the sitemap lists every page once by its full address, and robots.txt says where it is', () => {
   const map = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
-  const urls = [...map.matchAll(/<url><loc>([^<]*)<\/loc><\/url>/g)].map((m) => m[1]);
+  const urls = [...map.matchAll(/<url><loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
   assert.deepEqual(urls, [...new Set(urls)].sort());
   for (const url of [
     '/',
@@ -128,6 +132,13 @@ test('the sitemap lists every page once by its full address, and robots.txt says
     readFileSync(join(dist, decodeURIComponent(new URL(url).pathname), 'index.html'));
   }
   assert.doesNotMatch(map, /404/);
+  // the day a page was last changed, where the history says it, and nothing where it does not
+  assert.ok(
+    map.includes(
+      '<url><loc>https://me.github.io/r/shown.nvim/</loc><lastmod>2026-11-03</lastmod></url>',
+    ),
+  );
+  assert.equal(map.match(/<lastmod>/g).length, 1);
   assert.match(
     map,
     /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">\n/,
@@ -136,4 +147,44 @@ test('the sitemap lists every page once by its full address, and robots.txt says
     readFileSync(join(dist, 'robots.txt'), 'utf8'),
     'User-agent: *\nAllow: /\n\nSitemap: https://me.github.io/sitemap.xml\n',
   );
+});
+
+test('every page with an address of its own names it as canonical; the page for a missing address does not', () => {
+  const canonical = (html) => html.match(/<link rel="canonical" href="([^"]*)">/)?.[1];
+  assert.equal(canonical(head('r/shown.nvim')), 'https://me.github.io/r/shown.nvim/');
+  assert.equal(
+    canonical(head('r/shown.nvim/docs/usage')),
+    'https://me.github.io/r/shown.nvim/docs/usage/',
+  );
+  assert.equal(canonical(head('')), 'https://me.github.io/');
+  assert.equal(canonical(head('a-z')), 'https://me.github.io/a-z/');
+  assert.equal(canonical(readFileSync(join(dist, '404.html'), 'utf8')), undefined);
+});
+
+test('a page says when it was last changed, where the history of its repository says it', () => {
+  const body = (url) => readFileSync(join(dist, url, 'index.html'), 'utf8').split('<body')[1];
+  assert.match(
+    body('r/shown.nvim'),
+    /<dt>Changed<\/dt><dd><time datetime="2026-11-03">2026-11-03<\/time><\/dd>/,
+  );
+  assert.doesNotMatch(body('r/shown.nvim/docs/usage'), /<dt>Changed<\/dt>/);
+  assert.doesNotMatch(body('r/plain'), /<dt>Changed<\/dt>/);
+});
+
+test('the day of a file is that of its newest commit; a clone without history says nothing', () => {
+  const log =
+    '\x002026-12-02\n\nREADME.md\ndocs/a b.md\n\x002026-12-01\n\x002026-11-20\n\nREADME.md\ndocs/old.md\n';
+  assert.deepEqual(
+    [...parseChanged(log)],
+    [
+      ['README.md', '2026-12-02'],
+      ['docs/a b.md', '2026-12-02'],
+      ['docs/old.md', '2026-11-20'],
+    ],
+  );
+  assert.equal(parseChanged('').size, 0);
+  assert.equal(parseChanged('\x00not a day\n\nREADME.md\n').size, 0);
+  // a repository without a commit, and a folder that is no repository
+  assert.equal(changedFiles(join(work, 'repos', 'plain')).size, 0);
+  assert.equal(changedFiles(join(work, 'nowhere')).size, 0);
 });
