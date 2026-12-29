@@ -47,10 +47,18 @@ What the repositories write is shown as what it is:
 | A `mermaid` block, a `docs/**/*.mmd` file      | drawn at build time, with its text form and its source        |
 | Key, command, option and health tables         | one table a kind, with a filter: `/keys/`                     |
 | `docs/WORKFLOW.md` and its like                | numbered stations, and all of them on `/workflows/`           |
+| The icon a README opens with                   | with the other variants of the app as a fan beside it         |
 
 A picture from another host, a script, a form field or a class of the page frame never gets through
 (`src/render.mjs`). A diagram is drawn without a browser (`src/diagrams.mjs`); one that cannot be drawn stays
 code and the build says where.
+
+An app that exists as several repositories (`name-desktop`, `name-mobile`, `name-web`, `name.nvim`) is one
+family (`src/family.mjs`): the start page of each shows the icons of the others beside its own, each a link to
+that repository. They are read from the names in `repos.allow.json`, nothing else is entered anywhere. Where a
+pointer can hover, the icons fold behind the own one until the pointer is on it or the keyboard is in them; on a
+phone they stand open. Their room is kept either way, and with reduced motion they appear without moving. A
+repository without `assets/icons/<name>/png/<name>-128.png` shows its first letter.
 
 The icons (`src/assets/icons/`, `src/static/`) are drawn by `pnpm icons` and committed.
 
@@ -61,7 +69,7 @@ The icons (`src/assets/icons/`, `src/static/`) are drawn by `pnpm icons` and com
 | Links     | an internal link or anchor is dead and not in `dead-links.baseline.json`              |
 | Deny list | the list is missing, or a term of it is in any output file, the search index included |
 | Size      | a page, the scripts, a picture or the whole site is over its limit in `budgets.json`  |
-| Vitals    | one of seven pages is over its limit for LCP, CLS or accessibility (`pnpm lhci`)      |
+| Vitals    | one of eight pages is over its limit for LCP, CLS or accessibility (`pnpm lhci`)      |
 
 The tabs of a repository are its main pages by their usual names (README, quickstart, configuration, …); a
 repository that names its files its own way gets the files directly in `docs/` as tabs, up to seven.

@@ -2,7 +2,8 @@
 // picture and a link to a file opens the file.
 
 const shots = [...document.querySelectorAll('main img[src^="/_img/"]')].filter(
-  (img) => !img.closest('a'),
+  // not the fan of variants: its pictures are links to other pages
+  (img) => !img.closest('a, .family'),
 );
 const files = [...document.querySelectorAll('main a[href^="/_files/"][href$=".pdf"]')];
 

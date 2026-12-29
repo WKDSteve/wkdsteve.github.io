@@ -1,8 +1,8 @@
 // Lighthouse CI over the built site (`pnpm lhci`, after `pnpm build`): the Core Web Vitals as budgets. The result
 // goes to a folder (.lighthouseci/), no service and no token.
 //
-// One page of each kind: the start page, the three gathered pages, a README, a page with code and diagrams, and
-// the heaviest page of the site. In CI all of them must be in dist/; on a machine without all clones only the
+// One page of each kind: the start page, the three gathered pages, a README, a README with the fan of the
+// variants of its app, a page with code and diagrams, and the heaviest page of the site. In CI all of them must be in dist/; on a machine without all clones only the
 // pages the build has are measured.
 const { existsSync } = require('node:fs');
 const { join } = require('node:path');
@@ -13,6 +13,7 @@ const PAGES = [
   'glossary/',
   'workflows/',
   'r/lib.nvim/',
+  'r/tasks-desktop/',
   'r/filetree.nvim/docs/api/',
   'r/tasks.nvim/CHANGELOG/',
 ];

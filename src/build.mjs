@@ -15,6 +15,7 @@ import { gunzipSync } from 'node:zlib';
 import { collectRepo } from './collect.mjs';
 import { denyPattern, hasDenied, loadDeny, redact } from './deny.mjs';
 import { diagramFigure } from './diagrams.mjs';
+import { families, familyNav, iconOf } from './family.mjs';
 import { ICONS, layout, PLACES, SITE_NAME } from './layout.mjs';
 import { esc, helpHeadings, helpTags, renderHelp, renderMarkdown } from './render.mjs';
 import { glossary, isWorkflow, REFERENCE, reference, workflows } from './scenes.mjs';
@@ -149,6 +150,24 @@ export async function build({
     layout({ areas: allow.groups, places, status: siteStatus, ...options });
   const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+  // the variants of one app, among the repositories of this build, and the icon of each
+  const fans = families(repos.map((r) => r.name));
+  const icons = new Map();
+  for (const repo of repos) {
+    const path = fans.has(repo.name) ? iconOf(repo.files, repo.name) : null;
+    if (!path || hasDenied(path, pattern)) continue;
+    const url = `/_img/${repo.name}/${path}`;
+    icons.set(repo.name, url);
+    ctx.images.set(url, { repo, path });
+  }
+  // a README that opens with the icon of its repository: the fan takes its place
+  const fan = (repo, html) => {
+    const nav = familyNav(repo.name, fans.get(repo.name), icons);
+    const own = icons.get(repo.name);
+    const lead = own && html.match(/^\s*<p><img src="([^"]*)"[^>]*><\/p>\s*/);
+    return { nav, html: lead && lead[1] === own ? html.slice(lead[0].length) : html };
+  };
+
   for (const page of pages.values()) {
     const { repo } = page;
     const from = [...(back.get(page.url) ?? [])].map((u) => pages.get(u));
@@ -179,6 +198,10 @@ export async function build({
     const pictures = (page.html.match(/<img /g) ?? []).length;
     const about = `<details open><summary>Repository</summary><dl><dt>Name</dt><dd><a href="/r/${repo.name}/">${esc(repo.name)}</a></dd><dt>Area</dt><dd>${esc(repo.group)}</dd><dt>Pages</dt><dd>${repo.pages.size}</dd>${pictures ? `<dt>Pictures</dt><dd>${pictures} on this page</dd>` : ''}</dl></details>`;
     const workflow = isWorkflow(page);
+    const top =
+      page.url === `/r/${repo.name}/` && fans.has(repo.name)
+        ? fan(repo, page.html)
+        : { nav: '', html: page.html };
     write(
       page.url,
       frame({
@@ -195,7 +218,7 @@ export async function build({
         tabsLabel: `Main pages of ${repo.name}`,
         actions: `${map ? `<a class="btn" href="${map}">${ICONS.map}<span>Module map</span></a>` : ''}<a class="btn" href="${source}" rel="noreferrer">${ICONS.out}<span>Source</span></a>`,
         status: `<a class="st" href="/r/${repo.name}/">${esc(repo.name)}</a>${st(esc(repo.group))}${st(`<code>${esc(redact(page.path, pattern))}</code>`)}${st(`Built ${built}`)}`,
-        body: `<span hidden data-pagefind-meta="title">${esc(`${repo.name} › ${page.title}`)}</span>${heading}${page.html}`,
+        body: `<span hidden data-pagefind-meta="title">${esc(`${repo.name} › ${page.title}`)}</span>${top.nav}${heading}${top.html}`,
         cls: page.help ? 'doc doc-help' : workflow ? 'doc scene-workflow' : 'doc',
         index: true,
         group: repo.group,
