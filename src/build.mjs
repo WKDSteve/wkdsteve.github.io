@@ -145,10 +145,20 @@ export async function build({
   };
   const places = PLACES.filter((p) => has[p.id] ?? true);
   const st = (html) => `<span class="st">${html}</span>`;
-  const siteStatus = `${st(`${repos.length} repositories`)}${st(`${pages.size} pages`)}${st(`Built ${built}`)}`;
-  const frame = (options) =>
-    layout({ areas: allow.groups, places, status: siteStatus, ...options });
   const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+  const siteStatus = `${st(`${repos.length} repositories`)}${st(`${pages.size} pages`)}${st(`Built ${built}`)}`;
+  // what a shared link shows where a page says nothing of its own: the site in a sentence, and its icon
+  const origin = `https://${allow.owner.toLowerCase()}.github.io`;
+  const siteAbout = `The documentation of ${count(repos.length, 'repository', 'repositories')}: READMEs, guides, keys, workflows and help, rebuilt from the sources every night.`;
+  const frame = (options) =>
+    layout({
+      areas: allow.groups,
+      places,
+      status: siteStatus,
+      description: siteAbout,
+      image: `${origin}/_assets/icons/apple-touch-icon.png`,
+      ...options,
+    });
 
   // the variants of one app, among the repositories of this build, and the icon of every repository
   const fans = families(repos.map((r) => r.name));
@@ -205,6 +215,11 @@ export async function build({
       page.url,
       frame({
         title: `${page.title} · ${repo.name}`,
+        // the first sentence of the page; one without (the Vim help, a table) says what it is a page of
+        description:
+          leadOf(page.html) ||
+          `${esc(page.title)}, a page of the documentation of ${esc(repo.name)}.`,
+        ...(icons.has(repo.name) ? { image: `${origin}${icons.get(repo.name)}` } : {}),
         place: 'repos',
         side: repoSide(repo, pages, page.url),
         insp: {

@@ -161,11 +161,13 @@ test('the start page of a repository shows the other variants as links, named by
 });
 
 test('the icon the README opens with is shown once: the fan takes its place', () => {
-  const html = page('r/app-desktop');
+  // in the page itself: the head names the icon too, for the preview of a shared link
+  const shown = (url) => page(url).split('<body')[1];
+  const html = shown('r/app-desktop');
   assert.equal(html.match(/app-desktop-128\.png/g).length, 1);
   assert.ok(html.indexOf('<nav class="family"') < html.indexOf('<h1'));
   // a README that has its icon further down keeps it there
-  assert.equal(page('r/app.nvim').match(/app-nvim-128\.png/g).length, 2);
+  assert.equal(shown('r/app.nvim').match(/app-nvim-128\.png/g).length, 2);
 });
 
 test('every picture of a fan has a size and is in the build; a variant without an icon shows its letter', () => {

@@ -95,7 +95,7 @@ test('the start page of a repository shows its main pages as tiles, in the order
     ],
   ]);
   // above what the README says, below its heading only where the README has none of its own
-  assert.ok(start.indexOf('<nav class="glance"') < start.indexOf('The README of a repository'));
+  assert.ok(start.indexOf('<nav class="glance"') < start.indexOf('<p>The README of a repository'));
   // not the start page itself, and no page that is no tab
   assert.doesNotMatch(nav, /href="\/r\/full\.nvim\/"|deep/);
 });

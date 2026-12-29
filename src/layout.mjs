@@ -95,11 +95,35 @@ ${p.html}</${tag}>`
  * { label, head, short, html }. `tabs`: [{ href, label, current, count }]. `actions`: html of the buttons that act
  * on the shown page. `status`: html of the fields of the status row. `places`: the rail entries that have a page.
  * `wide`: the content is a sheet of tiles or a table and takes the room, not the reading width; `cls` names
- * the class of the content itself.
+ * the class of the content itself. `description`: one sentence about the page, already escaped as text of a
+ * page (it goes into the head, for search engines and the preview of a shared link); `image`: the full address
+ * of the picture of that preview.
  */
+/** Text that is escaped for a page, made safe inside a quoted attribute too. */
+const attr = (text) => text.replace(/\s+/g, ' ').replace(/"/g, '&quot;');
+
+/** What a search engine and the preview of a shared link read: a description, and the Open Graph fields. */
+function preview(title, description, image) {
+  const said = description ? attr(description) : '';
+  return [
+    said && `<meta name="description" content="${said}">`,
+    `<meta property="og:title" content="${esc(title)}">`,
+    said && `<meta property="og:description" content="${said}">`,
+    '<meta property="og:type" content="website">',
+    `<meta property="og:site_name" content="${SITE_NAME}">`,
+    image && `<meta property="og:image" content="${esc(image)}">`,
+    '<meta name="twitter:card" content="summary">',
+  ]
+    .filter(Boolean)
+    .map((line) => `${line}\n`)
+    .join('');
+}
+
 export function layout({
   title,
   body,
+  description = '',
+  image = '',
   place = '',
   side = null,
   insp = null,
@@ -153,7 +177,7 @@ ${tabs.length ? `<nav class="strip" aria-label="${esc(tabsLabel)}">${tabs.map(ta
 <meta name="color-scheme" content="light dark">
 <script>${BOOT}</script>
 <title>${esc(title === SITE_NAME ? title : `${title} · ${SITE_NAME}`)}</title>
-<link rel="icon" href="/favicon.ico" sizes="32x32">
+${preview(title, description, image)}<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/_assets/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/_assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
