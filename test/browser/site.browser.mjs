@@ -89,6 +89,27 @@ describe('the site in a browser', { skip }, () => {
       assert.deepEqual(p.logs, [], 'nothing on the console, no blocked resource');
     });
 
+  test('the way to the workshop: a banner on the start page, a link in the header of every page', async () => {
+    const url = 'https://wkdsteve.github.io/wkd/';
+    for (const width of [1280, 375]) {
+      await p.viewport(width, 900);
+      for (const [path, banners] of [
+        ['/', 1],
+        ['/r/alpha/', 0],
+      ]) {
+        await visit(path);
+        const seen = await read(`{
+          banner: [...document.querySelectorAll('main a.wkd')].map((a) => a.href),
+          header: [...document.querySelectorAll('.bar a.to-wkd')].map((a) => a.href),
+          size: ${$('.bar a.to-wkd')}.getBoundingClientRect().toJSON(),
+        }`);
+        assert.deepEqual(seen.banner, Array(banners).fill(url), `${path} at ${width}`);
+        assert.deepEqual(seen.header, [url], `${path} at ${width}`);
+        assert.ok(seen.size.width >= 24 && seen.size.height >= 24, 'a target of 24 px');
+      }
+    }
+  });
+
   for (const panel of ['side', 'insp'])
     test(`the drawer of the ${panel} panel holds the focus and gives it back`, async () => {
       await p.viewport(375, 800);

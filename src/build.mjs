@@ -16,7 +16,7 @@ import { changedFiles, collectRepo } from './collect.mjs';
 import { denyPattern, hasDenied, loadDeny, redact } from './deny.mjs';
 import { diagramFigure } from './diagrams.mjs';
 import { families, familyNav, iconOf, picture } from './family.mjs';
-import { ICONS, layout, PLACES, SITE_NAME } from './layout.mjs';
+import { ICONS, layout, PLACES, SITE_NAME, WORKSHOP } from './layout.mjs';
 import { esc, helpHeadings, helpTags, renderHelp, renderMarkdown } from './render.mjs';
 import { glossary, isWorkflow, REFERENCE, reference, workflows } from './scenes.mjs';
 
@@ -300,6 +300,9 @@ export async function build({
     cpSync(join(repo.dir, path), to);
   }
   cpSync(join(root, 'src', 'assets'), join(dist, '_assets'), { recursive: true });
+  // the comments of the stylesheet are for its source, not for a visitor
+  const sheet = join(dist, '_assets', 'site.css');
+  writeFileSync(sheet, readFileSync(sheet, 'utf8').replace(/\/\*[\s\S]*?\*\/\n*/g, ''));
   cpSync(join(root, 'src', 'static'), dist, { recursive: true });
   writeFileSync(join(dist, '.nojekyll'), '');
 
@@ -469,6 +472,7 @@ function writeOverviews({
         .join('')}</ul>`;
     })
     .join('');
+  const banner = `<a class="wkd" href="${WORKSHOP}"><strong>One <em>workshop.</em></strong><span>See the plugins and apps at work: pictures, demos, and a game to play.</span><span class="go">Visit wkd <i aria-hidden="true">→</i></span></a>`;
   const figures = [
     [repos.length, 'repositories', '#g-0'],
     [pages.size, 'pages', '/a-z/'],
@@ -493,7 +497,7 @@ function writeOverviews({
       tabs: groups.map((g, i) => ({ href: `#g-${i}`, label: g })),
       tabsLabel: 'Areas',
       body: `<h1>${SITE_NAME}</h1><p class="lead">The READMEs and documentation of ${repos.length} open repositories, linked with each other and searchable, built from their <code>main</code> branches.</p>
-<ul class="figures">${figures.map(([n, label, href]) => `<li><a href="${href}"><b>${n}</b>${label}</a></li>`).join('')}</ul>${sections}`,
+<ul class="figures">${figures.map(([n, label, href]) => `<li><a href="${href}"><b>${n}</b>${label}</a></li>`).join('')}</ul>${banner}${sections}`,
     }),
   );
 

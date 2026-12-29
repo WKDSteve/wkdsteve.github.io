@@ -1030,6 +1030,85 @@ mark {
   font-size: 0.75rem;
 }
 
+/* The way to the workshop, in the look of that site: black, one acid accent, heavy type. The same in both themes. */
+.wkd,
+.to-wkd {
+  background: #0b0b0c;
+  color: #f1efe8;
+  text-decoration: none;
+  font-family: Archivo, "Arial Black", "Helvetica Neue", Arial, sans-serif;
+}
+
+.to-wkd {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: var(--hit);
+  padding-inline: 0.55rem;
+  border: 1px solid var(--line);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.wkd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.5rem;
+  margin-block: 1.25rem 0.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--line);
+}
+
+.wkd strong {
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+
+.wkd em {
+  font-style: normal;
+  color: #c6ff3d;
+}
+
+.wkd > span {
+  flex: 1 1 16rem;
+  font:
+    1rem / 1.4 system-ui,
+    sans-serif;
+}
+
+.wkd > .go {
+  flex: none;
+  padding: 0.45rem 0.9rem;
+  background: #c6ff3d;
+  color: #0b0b0c;
+  font-weight: 700;
+}
+
+.wkd i {
+  display: inline-block;
+  font-style: normal;
+}
+
+.wkd:hover .go,
+.to-wkd:hover {
+  background: #f1efe8;
+  color: #0b0b0c;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wkd i {
+    transition: translate 0.15s ease-out;
+  }
+
+  .wkd:hover i {
+    translate: 0.3rem;
+  }
+}
+
 .figures {
   display: flex;
   flex-wrap: wrap;

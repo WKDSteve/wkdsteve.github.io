@@ -59,6 +59,9 @@ code and the build says where.
 A tile of the overview shows the icon of its repository beside the name and up to three of its main pages (the
 tabs of its page) as links of their own; the tile itself stays the link to the repository.
 
+A banner on the overview and a link in the header of every page lead to the workshop site
+(<https://wkdsteve.github.io/wkd/>), which links back here. The banner wears the look of that site.
+
 The start page of a repository shows those main pages at its top, each as a tile with the first sentence of the
 page (a page without one says how many sections it has). A repository with fewer than two has no such overview;
 on a phone the tiles are names only. The search does not index it.

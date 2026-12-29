@@ -6,6 +6,9 @@ import { esc } from './render.mjs';
 
 export const SITE_NAME = 'wkd docs';
 
+/** The site that shows the plugins and apps themselves; it links here, and this site links back. */
+export const WORKSHOP = 'https://wkdsteve.github.io/wkd/';
+
 // what a page is, as the search filter names it
 export const KINDS = [
   ['readme', 'README'],
@@ -192,6 +195,7 @@ ${preview(title, description, image)}${canonical ? `<link rel="canonical" href="
 <div class="shell${side ? ' has-side' : ''}${insp ? ' has-insp' : ''}${strip ? ' has-tabs' : ''}">
 <header class="bar">
 <a class="brand" href="/"><img src="/_assets/icons/icon.svg" width="20" height="20" alt="">${SITE_NAME}</a>
+<a class="to-wkd" href="${WORKSHOP}" title="The workshop: what the plugins and apps look like">wkd<span aria-hidden="true"> ↗</span></a>
 <span class="grow"></span>
 <button type="button" class="field" id="ui--search-open" hidden>${ICONS.search}<span>Search</span><kbd>/</kbd></button>
 <button type="button" class="btn" id="ui--theme" hidden>${ICONS.theme}<span>Theme: system</span></button>
