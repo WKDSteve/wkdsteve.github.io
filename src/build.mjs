@@ -15,7 +15,7 @@ import { gunzipSync } from 'node:zlib';
 import { collectRepo } from './collect.mjs';
 import { denyPattern, hasDenied, loadDeny, redact } from './deny.mjs';
 import { diagramFigure } from './diagrams.mjs';
-import { families, familyNav, iconOf } from './family.mjs';
+import { families, familyNav, iconOf, picture } from './family.mjs';
 import { ICONS, layout, PLACES, SITE_NAME } from './layout.mjs';
 import { esc, helpHeadings, helpTags, renderHelp, renderMarkdown } from './render.mjs';
 import { glossary, isWorkflow, REFERENCE, reference, workflows } from './scenes.mjs';
@@ -150,11 +150,11 @@ export async function build({
     layout({ areas: allow.groups, places, status: siteStatus, ...options });
   const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-  // the variants of one app, among the repositories of this build, and the icon of each
+  // the variants of one app, among the repositories of this build, and the icon of every repository
   const fans = families(repos.map((r) => r.name));
   const icons = new Map();
   for (const repo of repos) {
-    const path = fans.has(repo.name) ? iconOf(repo.files, repo.name) : null;
+    const path = iconOf(repo.files, repo.name);
     if (!path || hasDenied(path, pattern)) continue;
     const url = `/_img/${repo.name}/${path}`;
     icons.set(repo.name, url);
@@ -391,6 +391,14 @@ function writeOverviews({
         : text
       : '';
   };
+  // the main pages of a repository, as its page shows them as tabs: up to three, the start page left out
+  const jump = (repo) => {
+    const links = repoTabs(repo, pages, '')
+      .filter((tab) => tab.href !== `/r/${repo.name}/`)
+      .slice(0, 3)
+      .map((tab) => `<a href="${tab.href}">${esc(tab.label)}</a>`);
+    return links.length ? `<p class="jump">${links.join('')}</p>` : '';
+  };
   const groups = allow.groups.filter((g) => repos.some((r) => r.group === g));
   const sections = groups
     .map((group, i) => {
@@ -398,7 +406,7 @@ function writeOverviews({
       return `<h2 class="group" id="g-${i}">${esc(group)} <span class="n">${list.length}</span></h2><ul class="cards">${list
         .map(
           (r) =>
-            `<li${fans.has(r.name) ? ' class="with-family"' : ''}><a href="/r/${r.name}/">${esc(r.name)}</a><p>${summary(r)}</p><p class="meta">${count(r.pages.size, 'page')}${[...r.pages.keys()].some((p) => p.endsWith('.txt')) ? ' · Vim help' : ''}</p>${fans.has(r.name) ? familyNav(r.name, fans.get(r.name), icons, { card: true }) : ''}</li>`,
+            `<li${fans.has(r.name) ? ' class="with-family"' : ''}><div class="card-head">${picture(r.name, icons.get(r.name), 28, '', ' loading="lazy"')}<a href="/r/${r.name}/">${esc(r.name)}</a></div><p>${summary(r)}</p>${jump(r)}<p class="meta">${count(r.pages.size, 'page')}${[...r.pages.keys()].some((p) => p.endsWith('.txt')) ? ' · Vim help' : ''}</p>${fans.has(r.name) ? familyNav(r.name, fans.get(r.name), icons, { card: true }) : ''}</li>`,
         )
         .join('')}</ul>`;
     })

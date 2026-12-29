@@ -1717,9 +1717,8 @@ a[href$=".pdf"]::after {
   margin: 0;
 }
 
-/* the variants of one app as a fan beside its icon: a link each, always in the page; where a pointer can
-   hover they fold behind the icon until it is on it, or the keyboard is in them. Their room is kept either
-   way, so nothing on the page moves. */
+/* the variants of one app as a fan beside its icon: links, always in the page; where a pointer can hover they
+   fold behind the icon until it is on it or the keyboard is in them. Their room is kept: nothing moves. */
 .family {
   display: flex;
   flex-wrap: wrap;
@@ -1774,7 +1773,7 @@ a[href$=".pdf"]::after {
 .family ul {
   display: flex;
   margin: 0;
-  /* the way from the icon to the first link belongs to the list: the pointer never leaves the fan on it */
+  /* the way from the icon to the first link is part of the list */
   padding: 0 0 0 0.75rem;
   list-style: none;
 }
@@ -1865,16 +1864,66 @@ a[href$=".pdf"]::after {
   }
 }
 
-/* the same fan on a tile of the overview: small, in the corner at the end of the tile, open while the pointer
-   is on the tile or the keyboard in it. Its links lie above the link that is the whole tile. */
-.cards .with-family {
-  padding-block-end: 2.9rem;
+/* a tile: the icon beside the name, the main pages as links above the link of the tile */
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.card-head > :first-child {
+  flex: none;
+}
+
+.cards .family-tile {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+}
+
+.card-head a {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.cards .jump {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.875rem;
+  margin-top: 0.35rem;
+  font-size: 0.8125rem;
+}
+
+.cards .jump a {
+  padding-block: 0.25rem;
+  color: var(--a);
+  font-weight: 500;
+}
+
+.cards .jump a:hover,
+.cards .jump a:focus-visible {
+  text-decoration: underline;
+}
+
+.cards .jump a::after,
+.family-card a::after {
+  content: none;
+}
+
+/* the other variants of the app on its tile: icons on its last line, held back until the pointer is there */
+.cards .with-family .meta {
+  display: flex;
+  align-items: center;
+  min-block-size: 2rem;
+  padding-inline-end: 6.5rem;
 }
 
 .family-card {
   position: absolute;
-  inset: auto 0.6rem 0.5rem auto;
-  flex-direction: row-reverse;
+  inset: auto 0.6rem 0.7rem auto;
   flex-wrap: nowrap;
   margin: 0;
 }
@@ -1882,10 +1931,9 @@ a[href$=".pdf"]::after {
 .family-card ul {
   position: relative;
   z-index: 1;
-  padding: 0 0.25rem 0 0;
+  padding: 0;
 }
 
-/* an entry of the fan is no tile of its own */
 .family-card li {
   position: static;
   padding: 0;
@@ -1901,33 +1949,19 @@ a[href$=".pdf"]::after {
   font-weight: 400;
 }
 
-/* not the whole tile: that is the link of the repository itself */
-.family-card a::after {
-  content: none;
-}
-
-.family-card .family-tile,
-.family-card .family-own .family-tile {
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-  border-radius: 0.375rem;
-  font-size: 0.875rem;
-}
-
 @media (hover: hover) {
-  .family-card li {
-    transform: translateX(1.25rem) scale(0.6);
+  .family-card ul {
+    pointer-events: auto;
   }
 
-  .cards li:hover .family-card ul,
-  .cards li:focus-within .family-card ul {
-    pointer-events: auto;
+  .family-card li {
+    opacity: 0.7;
+    transform: none;
   }
 
   .cards li:hover .family-card li,
   .cards li:focus-within .family-card li {
     opacity: 1;
-    transform: none;
   }
 }
 

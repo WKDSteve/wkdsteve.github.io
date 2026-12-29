@@ -218,24 +218,63 @@ test('the fan needs no script and no style of its own in the page, and the viewe
   assert.match(viewer, /closest\('a, \.family'\)/);
 });
 
-test('the tile of a repository on the overview has the small fan: links above the link of the tile', () => {
+test('a tile of the overview: the icon beside the name, the main pages as links, the other variants in the corner', () => {
   const start = page('');
-  const tile = start.match(
-    /<li class="with-family"><a href="\/r\/app-desktop\/">[\s\S]*?<\/li>\s*<\/ul><\/nav><\/li>/,
-  )?.[0];
-  assert.ok(tile);
-  const links = [...tile.matchAll(/<a href="([^"]*)" aria-label="([^"]*)" title="\2">/g)].map(
+  const tile = (name) =>
+    start.match(
+      new RegExp(
+        `<li[^>]*><div class="card-head">(?:(?!<li[ >]|</ul><h2)[\\s\\S])*?href="/r/${name.replace('.', '\\.')}/">[\\s\\S]*?</p>(?:<nav[\\s\\S]*?</nav>)?</li>`,
+      ),
+    )?.[0];
+  const desktop = tile('app-desktop');
+  assert.ok(desktop);
+  // its own icon once, sized, beside the link that is the tile
+  assert.match(
+    desktop,
+    /^<li class="with-family"><div class="card-head"><img src="\/_img\/app-desktop\/[^"]*app-desktop-128\.png" alt="" width="28" height="28" loading="lazy" decoding="async"><a href="\/r\/app-desktop\/">app-desktop<\/a><\/div>/,
+  );
+  assert.equal(desktop.match(/app-desktop-128\.png/g).length, 1);
+  // a main page of the repository as a link of its own, the start page not among them
+  assert.match(
+    desktop,
+    /<p class="jump"><a href="\/r\/app-desktop\/docs\/guide\/">Guide<\/a><\/p>/,
+  );
+  // the other variants, named by their repository
+  const links = [...desktop.matchAll(/<a href="([^"]*)" aria-label="([^"]*)" title="\2">/g)].map(
     (m) => m[1],
   );
   assert.deepEqual(links, ['/r/app-web/', '/r/app.nvim/']);
-  for (const [img] of tile.matchAll(/<img [^>]*>/g))
+  assert.doesNotMatch(desktop, /family-own/);
+  for (const [img] of desktop.matchAll(/<img [^>]*>/g))
     assert.match(img, / alt="" width="28" height="28" loading="lazy"/);
-  // a repository alone keeps its plain tile
-  assert.match(start, /<li><a href="\/r\/solo\.nvim\/">/);
+  // a repository alone: its icon, no corner; one without an icon file: its letter; one without other pages: no links
+  const solo = tile('solo.nvim');
+  assert.match(solo, /^<li><div class="card-head"><img [^>]*solo-nvim-128\.png/);
+  assert.doesNotMatch(solo, /family-card|class="jump"/);
+  assert.match(
+    tile('app-web'),
+    /<div class="card-head"><span class="family-tile" aria-hidden="true">A<\/span><a href="\/r\/app-web\/">/,
+  );
   assert.equal(start.match(/class="family family-card"/g).length, 3);
+  assert.equal(start.match(/class="card-head"/g).length, 4);
+  assert.ok(existsSync(join(dist, '_img/solo.nvim/assets/icons/solo-nvim/png/solo-nvim-128.png')));
+});
+
+test('the links inside a tile are not the tile: no cover of their own, and they lie above the cover of the tile', () => {
   const sheet = readFileSync(new URL('../src/assets/site.css', import.meta.url), 'utf8');
-  assert.match(sheet, /\.family-card a::after \{\s*content: none;/);
-  assert.match(sheet, /\.cards li:focus-within \.family-card li/);
-  // an entry of the fan is a list item inside a tile: it must not look like a tile itself
+  assert.match(sheet, /\.cards \.jump a::after,\s*\.family-card a::after \{\s*content: none;/);
+  assert.match(sheet, /\.cards \.jump \{\s*position: relative;\s*z-index: 1;/);
+  assert.match(sheet, /\.family-card ul \{\s*position: relative;\s*z-index: 1;/);
+  // an entry of the corner is a list item inside a tile: it must not look like a tile itself
   assert.match(sheet, /\.family-card li \{[^}]*border: 0;[^}]*background: none;/);
+  // the variants on a tile are never hidden, only held back where a pointer can hover, and can always be clicked
+  const corner = sheet.slice(
+    sheet.indexOf('/* the other variants of the app on its tile'),
+    sheet.indexOf('@media print'),
+  );
+  assert.match(
+    corner,
+    /@media \(hover: hover\) \{\s*\.family-card ul \{\s*pointer-events: auto;\s*\}\s*\.family-card li \{\s*opacity: 0\.7;\s*transform: none;/,
+  );
+  assert.match(corner, /\.cards li:focus-within \.family-card li \{\s*opacity: 1;/);
 });

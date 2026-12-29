@@ -57,8 +57,8 @@ export function iconOf(files, name) {
   return null;
 }
 
-// a repository without an icon still has a place in the fan: its first letter
-const picture = (name, src, size, alt, lazy = '') =>
+/** The icon of a repository at `size` px, or its first letter where it has none: never an empty place. */
+export const picture = (name, src, size, alt, lazy = '') =>
   src
     ? `<img src="${esc(src)}" alt="${esc(alt)}" width="${size}" height="${size}"${lazy} decoding="async">`
     : `<span class="family-tile"${alt ? ` role="img" aria-label="${esc(alt)}"` : ' aria-hidden="true"'}>${esc(name[0].toUpperCase())}</span>`;
@@ -71,8 +71,8 @@ const picture = (name, src, size, alt, lazy = '') =>
  */
 export function familyNav(name, family, icons, { card = false } = {}) {
   const others = family.members.filter((m) => m.name !== name);
-  // on a tile of the overview: small, without words (the tile names its repository, a link its own), and
-  // loaded when the tile comes near
+  // on a tile of the overview: the others only (the tile shows its own icon beside its name), small, without
+  // words (a link names its repository), and loaded when the tile comes near
   if (card) {
     const lazy = ' loading="lazy"';
     const small = others
@@ -81,7 +81,7 @@ export function familyNav(name, family, icons, { card = false } = {}) {
           `<li><a href="/r/${esc(m.name)}/" aria-label="${esc(m.name)}" title="${esc(m.name)}">${picture(m.name, icons.get(m.name), 28, '', lazy)}</a></li>`,
       )
       .join('');
-    return `<nav class="family family-card" aria-label="Variants of ${esc(family.base)}"><span class="family-own">${picture(name, icons.get(name), 28, '', lazy)}</span><ul>${small}</ul></nav>`;
+    return `<nav class="family family-card" aria-label="Variants of ${esc(family.base)}"><ul>${small}</ul></nav>`;
   }
   const links = others
     .map(

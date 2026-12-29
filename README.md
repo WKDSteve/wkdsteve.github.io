@@ -56,11 +56,14 @@ A picture from another host, a script, a form field or a class of the page frame
 (`src/render.mjs`). A diagram is drawn without a browser (`src/diagrams.mjs`); one that cannot be drawn stays
 code and the build says where.
 
+A tile of the overview shows the icon of its repository beside the name and up to three of its main pages (the
+tabs of its page) as links of their own; the tile itself stays the link to the repository.
+
 An app that exists as several repositories (`name-desktop`, `name-mobile`, `name-web`, `name.nvim`) is one
 family (`src/family.mjs`): the start page of each shows the icons of the others beside its own, each a link to
-that repository, and so does its tile on the overview, small and in a corner. They are read from the names in
+that repository, and its tile on the overview shows them small in a corner. They are read from the names in
 `repos.allow.json`, nothing else is entered anywhere. Where a pointer can hover, the icons fold behind the own one
-until the pointer is on it (on the tile) or the keyboard is in them; on a phone they stand open. Their room is
+until the pointer is on it or the keyboard is in them (on a tile they only stay back); on a phone they stand open. Their room is
 kept either way, and with reduced motion they appear without moving. A repository without
 `assets/icons/<name>/png/<name>-128.png` shows its first letter.
 
