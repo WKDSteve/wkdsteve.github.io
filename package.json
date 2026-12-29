@@ -20,9 +20,10 @@
     "preview": "node src/serve.mjs",
     "icons": "node tools/icons.mjs",
     "test": "node --test \"test/*.test.mjs\"",
+    "test:browser": "node --test test/browser/site.browser.mjs",
     "lint:css": "biome lint --only=suspicious/useBaseline src",
     "lint:legacy": "node lint/legacy-gate.mjs && node --test lint/legacy-gate.check.mjs",
-    "verify": "pnpm test && pnpm lint:css && pnpm lint:legacy && pnpm build && pnpm budget",
+    "verify": "pnpm test && pnpm test:browser && pnpm lint:css && pnpm lint:legacy && pnpm build && pnpm budget",
     "lhci": "node tools/lhci.mjs"
   },
   "dependencies": {

@@ -13,6 +13,9 @@ pnpm build      # writes dist/
 pnpm preview    # http://127.0.0.1:4329/
 ```
 
+`pnpm test` checks the built HTML, `pnpm test:browser` what only a browser shows (widths, focus, keys, search,
+contrast): it drives the Chrome of the machine, or `$CHROME`, over two made-up repositories.
+
 `pnpm build` needs a deny list: the environment variable `DOCS_DENY`, or a file `deny.local` (one term per
 line, gitignored). The list is not part of this repository.
 
@@ -70,6 +73,7 @@ The icons (`src/assets/icons/`, `src/static/`) are drawn by `pnpm icons` and com
 | Links     | an internal link or anchor is dead and not in `dead-links.baseline.json`              |
 | Deny list | the list is missing, or a term of it is in any output file, the search index included |
 | Size      | a page, the scripts, a picture or the whole site is over its limit in `budgets.json`  |
+| Browser   | a check of `pnpm test:browser` fails                                                  |
 | Vitals    | one of eight pages is over its limit for LCP, CLS or accessibility (`pnpm lhci`)      |
 
 The tabs of a repository are its main pages by their usual names (README, quickstart, configuration, …); a

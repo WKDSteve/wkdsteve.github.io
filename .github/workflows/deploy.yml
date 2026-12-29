@@ -29,6 +29,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
+      # the scripts and the styles of the site over made-up repositories, in the runner's Chrome
+      - run: pnpm test:browser
+        timeout-minutes: 10
+        env:
+          DOCS_BROWSER_REQUIRED: "1"
       - run: pnpm lint:css
       - run: pnpm lint:legacy
       # anonymous clones: the workflow has no token for any other repository
