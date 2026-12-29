@@ -124,6 +124,9 @@ export async function launch({ width = 1280, height = 900 } = {}) {
     exe,
     [
       '--headless=new',
+      // A machine without a mouse (a hosted runner) answers `(hover: none)`: the checks are about a desktop unless
+      // they say otherwise, so the pointer is given (hover 2 = can hover, pointer 4 = fine).
+      '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4',
       '--remote-debugging-port=0',
       `--user-data-dir=${profile}`,
       `--window-size=${width},${height}`,
