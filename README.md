@@ -72,3 +72,8 @@ A dead link is fixed where it is written. `pnpm build -- --write-baseline` recor
 
 1. Settings → Pages → Source: **GitHub Actions**.
 2. Settings → Secrets and variables → Actions: the secret `DOCS_DENY`.
+
+## License
+
+MIT for the generator (`LICENSE`). The pages it builds are the documentation of the listed repositories and stay
+under the license of the repository they come from.

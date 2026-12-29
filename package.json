@@ -1,6 +1,7 @@
 {
   "name": "wkdsteve.github.io",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "description": "Documentation of the public wkd repositories as one linked, searchable static site.",
   "type": "module",
