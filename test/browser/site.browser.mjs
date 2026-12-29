@@ -2,7 +2,7 @@
 //
 //   pnpm test:browser
 //
-// Drives the Chrome of this machine (or $CHROME) headless over a build of two made-up repositories (fixture.mjs).
+// Drives the Chrome of this machine (or $CHROME) headless over a build of made-up repositories (fixture.mjs).
 // Without a Chrome every check is skipped, unless DOCS_BROWSER_REQUIRED is set (the workflow): then that is a failure.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -183,6 +183,102 @@ describe('the site in a browser', { skip }, () => {
     assert.equal(frames.first, '1px 6px');
   });
 
+  // the links of the variants beside an icon: seen or not, and whether the mouse meets each in its middle
+  const variants = (fan) =>
+    read(`[...document.querySelectorAll('${fan} li a')].map((a) => {
+      const { x, y, width, height } = a.firstElementChild.getBoundingClientRect();
+      return {
+        name: a.getAttribute('aria-label'),
+        seen: getComputedStyle(a.closest('li')).opacity === '1',
+        hit: document.elementFromPoint(x + width / 2, y + height / 2)?.closest('li a') === a,
+        inside: x >= 0 && x + width <= innerWidth,
+      };
+    })`);
+  const point = (x, y) => p.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  /** Moves the mouse onto the element (or away without one) and waits for the end of the motion. */
+  const pointAt = async (selector) => {
+    if (selector) {
+      const at = await read(`(() => {
+        const e = ${$(selector)};
+        e.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const { x, y, width, height } = e.getBoundingClientRect();
+        return { x: x + width / 2, y: y + height / 2 };
+      })()`);
+      await point(at.x, at.y);
+    } else await point(3, 3);
+    await p.sleep(50);
+    await p.until(
+      `document.getAnimations().every((a) => a.playState === 'finished')`,
+      'the end of the motion',
+    );
+  };
+  const every = (list, key, value) =>
+    assert.ok(list.length === 3 && list.every((v) => v[key] === value), JSON.stringify(list));
+
+  test('the variants of an app come out for the pointer and for the focus, and nothing else moves', async () => {
+    await pointAt();
+    await visit('/r/gamma.nvim/');
+    const place = `${$('main h1')}.getBoundingClientRect().y`;
+    const before = await p.eval(place);
+    let list = await variants('.family');
+    assert.deepEqual(
+      list.map((v) => v.name),
+      ['gamma-desktop', 'gamma-mobile', 'gamma-web'],
+    );
+    every(list, 'seen', false);
+    every(list, 'hit', false);
+
+    await pointAt('.family-own');
+    list = await variants('.family');
+    every(list, 'seen', true);
+    every(list, 'hit', true);
+    // on the way to an icon they stay
+    await pointAt('.family li:nth-child(3) a');
+    every(await variants('.family'), 'hit', true);
+    assert.equal(await p.eval(place), before);
+
+    await pointAt();
+    every(await variants('.family'), 'seen', false);
+    await p.eval(`${$('.family li a')}.focus()`);
+    await pointAt();
+    every(await variants('.family'), 'seen', true);
+    await p.key('Enter', { vk: 13, text: '\r' });
+    await p.until(`location.pathname === '/r/gamma-desktop/'`, 'the page of the variant');
+  });
+
+  test('the tile of an app opens its variants, and a click on one leads to it, not to the tile', async () => {
+    await pointAt();
+    await visit('/');
+    const tile = '.cards > li:has(> a[href="/r/gamma.nvim/"])';
+    every(await variants(tile), 'seen', false);
+    await pointAt(`${tile} > a`);
+    every(await variants(tile), 'hit', true);
+    await p.click(`${tile} .family li:nth-child(2) a`);
+    await p.until(`location.pathname === '/r/gamma-mobile/'`, 'the page of the variant');
+  });
+
+  test('without motion the variants stand there at once, and on a phone they are always open', async () => {
+    const prefers = (value) =>
+      p.send('Emulation.setEmulatedMedia', {
+        features: value ? [{ name: 'prefers-reduced-motion', value }] : [],
+      });
+    const time = `getComputedStyle(${$('.family li')}).transitionDuration`;
+    await visit('/r/gamma-web/');
+    assert.equal(await p.eval(`${$('.family-own .family-tile')}.textContent`), 'G');
+    assert.notEqual(await p.eval(time), '0s');
+    await prefers('reduce');
+    assert.equal(await p.eval(time), '0s');
+    await prefers('');
+
+    const touch = (enabled) => p.send('Emulation.setTouchEmulationEnabled', { enabled });
+    await touch(true);
+    await p.viewport(375, 800, true);
+    await visit('/r/gamma-web/');
+    const list = await variants('.family');
+    await touch(false);
+    for (const key of ['seen', 'hit', 'inside']) every(list, key, true);
+  });
+
   test('the search opens with a slash, finds a page, narrows by area and kind, and Enter leads there', async () => {
     await visit('/about/');
     await p.key('/', { code: 'Slash', vk: 191, text: '/' });
@@ -256,12 +352,12 @@ describe('the site in a browser', { skip }, () => {
         await p.click('#ui--theme');
       }
       // the switch is kept for the next page
-      for (const path of ['/r/alpha/', '/keys/', '/']) {
+      for (const path of ['/r/alpha/', '/r/gamma-desktop/', '/keys/', '/']) {
         await visit(path);
         assert.equal(await p.eval(`${$('meta[name="color-scheme"]')}.content`), scheme);
         const seen = await read(`(${contrasts})()`);
         assert.equal(seen.dark, scheme === 'dark', `the ground of ${path}`);
-        assert.ok(seen.texts > 20, `${seen.texts} texts on ${path}`);
+        assert.ok(seen.texts > 15, `${seen.texts} texts on ${path}`);
         if (path === '/r/alpha/') assert.ok(seen.drawn >= 6, `${seen.drawn} texts in diagrams`);
         assert.deepEqual(seen.faint, [], path);
       }

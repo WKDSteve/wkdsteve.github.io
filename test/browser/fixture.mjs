@@ -1,4 +1,4 @@
-// Two made-up repositories, built the way the site is, for the checks in a real browser. The files hold what those
+// Made-up repositories, built the way the site is, for the checks in a real browser. The files hold what those
 // checks need: a page long enough to scroll, pictures with real pixels, tables with many rows, diagrams.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -71,6 +71,24 @@ const BETA = {
     '# Beta\n\nAnother tool; its readme talks about the walrus as well. See [alpha](https://github.com/me/alpha).\n',
 };
 
+// an app in four variants; the web one has no icon
+const variant = (name, rgb) => {
+  const slug = name.replace('.', '-');
+  const icon = `assets/icons/${slug}/png/${slug}-128.png`;
+  return {
+    'README.md': `![${slug}](${icon})\n\n# ${name}\n\nOne of four programs that share a name and a job.\n`,
+    [icon]: png(128, 128, rgb),
+  };
+};
+const GAMMA = {
+  'gamma-mobile': variant('gamma-mobile', [90, 60, 160]),
+  'gamma.nvim': variant('gamma.nvim', [30, 90, 160]),
+  'gamma-desktop': variant('gamma-desktop', [160, 60, 60]),
+  'gamma-web': {
+    'README.md': '# gamma-web\n\nOne of four programs that share a name and a job.\n',
+  },
+};
+
 function repo(dir, files) {
   for (const [path, data] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
@@ -80,10 +98,11 @@ function repo(dir, files) {
   execFileSync('git', ['-C', dir, 'add', '-A']);
 }
 
-/** Builds the site of the two repositories below `work` and returns its folder. */
+/** Builds the site of these repositories below `work` and returns its folder. */
 export async function buildFixture(work) {
   repo(join(work, 'repos/alpha'), ALPHA);
   repo(join(work, 'repos/beta'), BETA);
+  for (const [name, files] of Object.entries(GAMMA)) repo(join(work, 'repos', name), files);
   const dist = join(work, 'dist');
   await build({
     reposDir: join(work, 'repos'),
@@ -94,6 +113,7 @@ export async function buildFixture(work) {
       repos: [
         { name: 'alpha', group: 'Tools' },
         { name: 'beta', group: 'Libraries' },
+        ...Object.keys(GAMMA).map((name) => ({ name, group: 'Tools' })),
       ],
     },
     deny: ['hush.nvim'],
