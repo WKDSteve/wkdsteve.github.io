@@ -93,7 +93,10 @@ function open(act) {
 
 shots.forEach((img, at) => {
   // a link around the picture: reachable with the keyboard, and the picture itself without script
-  const link = el('a', { href: img.src, className: 'shot' });
+  // an icon or a logo has a shape of its own (round corners, a transparent ground): no frame around it
+  const small =
+    Number(img.getAttribute('width')) <= 256 && Number(img.getAttribute('height')) <= 256;
+  const link = el('a', { href: img.src, className: small ? 'shot shot-icon' : 'shot' });
   link.setAttribute('aria-label', `Open picture${img.alt ? `: ${img.alt}` : ''}`);
   img.replaceWith(link);
   link.append(img);
