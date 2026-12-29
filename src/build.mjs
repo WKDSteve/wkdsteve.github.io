@@ -198,10 +198,9 @@ export async function build({
     const pictures = (page.html.match(/<img /g) ?? []).length;
     const about = `<details open><summary>Repository</summary><dl><dt>Name</dt><dd><a href="/r/${repo.name}/">${esc(repo.name)}</a></dd><dt>Area</dt><dd>${esc(repo.group)}</dd><dt>Pages</dt><dd>${repo.pages.size}</dd>${pictures ? `<dt>Pictures</dt><dd>${pictures} on this page</dd>` : ''}</dl></details>`;
     const workflow = isWorkflow(page);
-    const top =
-      page.url === `/r/${repo.name}/` && fans.has(repo.name)
-        ? fan(repo, page.html)
-        : { nav: '', html: page.html };
+    const start = page.url === `/r/${repo.name}/`;
+    const top = start && fans.has(repo.name) ? fan(repo, page.html) : { nav: '', html: page.html };
+    const over = start ? glance(repo, page, pages) : '';
     write(
       page.url,
       frame({
@@ -218,7 +217,7 @@ export async function build({
         tabsLabel: `Main pages of ${repo.name}`,
         actions: `${map ? `<a class="btn" href="${map}">${ICONS.map}<span>Module map</span></a>` : ''}<a class="btn" href="${source}" rel="noreferrer">${ICONS.out}<span>Source</span></a>`,
         status: `<a class="st" href="/r/${repo.name}/">${esc(repo.name)}</a>${st(esc(repo.group))}${st(`<code>${esc(redact(page.path, pattern))}</code>`)}${st(`Built ${built}`)}`,
-        body: `<span hidden data-pagefind-meta="title">${esc(`${repo.name} › ${page.title}`)}</span>${top.nav}${heading}${top.html}`,
+        body: `<span hidden data-pagefind-meta="title">${esc(`${repo.name} › ${page.title}`)}</span>${top.nav}${heading}${over}${top.html}`,
         cls: page.help ? 'doc doc-help' : workflow ? 'doc scene-workflow' : 'doc',
         index: true,
         group: repo.group,
@@ -303,6 +302,35 @@ const MAIN = [
   ['Help', /^doc\/[^/]+\.txt$/],
 ];
 
+/** The first paragraph of rendered Markdown that says something, as text of at most 160 characters. */
+export function leadOf(html = '') {
+  // status banners are quoted blocks: not what the page is about
+  const body = html.replace(/<blockquote[\s\S]*?<\/blockquote>/g, '');
+  const text = [...body.matchAll(/<p>([\s\S]*?)<\/p>/g)]
+    .map((m) => m[1].replace(/<[^>]*>/g, '').trim())
+    .find((t) => t.length > 30);
+  if (!text) return '';
+  return text.length > 160 ? `${text.slice(0, 157).replace(/\s+\S*$|&[^;]*$/, '')}…` : text;
+}
+
+/**
+ * The main pages of a repository at a glance, for the top of its start page: the pages its tabs lead to, each
+ * as a tile with its first sentence (a page without one, like the Vim help, says how many sections it has).
+ * Fewer than two tiles are no overview: then there is none.
+ */
+export function glance(repo, readme, pages) {
+  const tiles = repoTabs(repo, pages, '')
+    .filter((tab) => tab.href !== readme.url)
+    .map((tab) => {
+      const page = pages.get(tab.href);
+      const sections = page.headings.filter((h) => h.level === 2).length;
+      const text = leadOf(page.html) || (sections > 1 ? `${sections} sections` : '');
+      return `<li><a href="${tab.href}">${esc(tab.label)}</a>${text ? `<p>${text}</p>` : ''}</li>`;
+    });
+  if (tiles.length < 2) return '';
+  return `<nav class="glance" aria-label="Main pages of ${esc(repo.name)}" data-pagefind-ignore><ul class="cards">${tiles.join('')}</ul></nav>`;
+}
+
 function repoTabs(repo, pages, current) {
   const tabs = [];
   for (const [label, pattern] of MAIN) {
@@ -378,19 +406,7 @@ function writeOverviews({
   fans,
   icons,
 }) {
-  const summary = (repo) => {
-    const readme = pages.get(`/r/${repo.name}/`);
-    // status banners are quoted blocks: not what the repository is about
-    const body = readme?.html.replace(/<blockquote[\s\S]*?<\/blockquote>/g, '');
-    const text = [...(body?.matchAll(/<p>([\s\S]*?)<\/p>/g) ?? [])]
-      .map((m) => m[1].replace(/<[^>]*>/g, '').trim())
-      .find((t) => t.length > 30);
-    return text
-      ? text.length > 160
-        ? `${text.slice(0, 157).replace(/\s+\S*$|&[^;]*$/, '')}…`
-        : text
-      : '';
-  };
+  const summary = (repo) => leadOf(pages.get(`/r/${repo.name}/`)?.html);
   // the main pages of a repository, as its page shows them as tabs: up to three, the start page left out
   const jump = (repo) => {
     const links = repoTabs(repo, pages, '')

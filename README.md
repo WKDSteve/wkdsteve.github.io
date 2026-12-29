@@ -59,6 +59,10 @@ code and the build says where.
 A tile of the overview shows the icon of its repository beside the name and up to three of its main pages (the
 tabs of its page) as links of their own; the tile itself stays the link to the repository.
 
+The start page of a repository shows those main pages at its top, each as a tile with the first sentence of the
+page (a page without one says how many sections it has). A repository with fewer than two has no such overview;
+on a phone the tiles are names only. The search does not index it.
+
 An app that exists as several repositories (`name-desktop`, `name-mobile`, `name-web`, `name.nvim`) is one
 family (`src/family.mjs`): the start page of each shows the icons of the others beside its own, each a link to
 that repository, and its tile on the overview shows them small in a corner. They are read from the names in
