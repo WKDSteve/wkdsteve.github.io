@@ -218,6 +218,11 @@ kbd {
   white-space: nowrap;
 }
 
+/* a chip that is a link is a target: 24px at least */
+a.chip {
+  min-height: 1.5rem;
+}
+
 a.chip:hover {
   border-color: var(--a);
   color: var(--a);
@@ -1201,6 +1206,41 @@ pre[data-lang]::before {
 
 .hljs-deletion {
   color: var(--bad);
+}
+
+/* a diagram takes the colours of the page; where it is wider than the text its box scrolls, it never shrinks
+   until its labels cannot be read */
+.mermaid {
+  margin: 1.25rem 0;
+}
+
+.mermaid > .scroll {
+  padding: 1rem;
+}
+
+.mermaid svg {
+  --_bg: var(--surface);
+  --_text: var(--fg);
+  --_text-sec: var(--mut);
+  --_text-muted: var(--mut);
+  --_text-faint: var(--line);
+  --_line: var(--mut);
+  --_arrow: var(--mut);
+  --_node-fill: var(--surface-2);
+  --_node-stroke: var(--line);
+  --_group-fill: var(--bg);
+  --_group-hdr: var(--surface-2);
+  --_inner-stroke: var(--line);
+  --_key-badge: var(--soft);
+  display: block;
+  max-width: none;
+  margin-inline: auto;
+  font-family: system-ui, sans-serif;
+}
+
+.mermaid > details {
+  margin-block: 0.4rem 0;
+  font-size: 0.875rem;
 }
 
 /* notes and warnings */

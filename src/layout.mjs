@@ -57,7 +57,7 @@ export const PLACES = [
   { id: 'repos', href: '/', label: 'Repos' },
   { id: 'pages', href: '/a-z/', label: 'Pages' },
   { id: 'workflows', href: '/workflows/', label: 'Workflows' },
-  { id: 'keys', href: '/keys/', label: 'Keys' },
+  { id: 'keys', href: '/keys/', label: 'Reference' },
   { id: 'glossary', href: '/glossary/', label: 'Glossary' },
   { id: 'map', href: '/map/', label: 'Map' },
   { id: 'about', href: '/about/', label: 'About' },

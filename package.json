@@ -21,9 +21,11 @@
     "test": "node --test \"test/*.test.mjs\"",
     "lint:css": "biome lint --only=suspicious/useBaseline src",
     "lint:legacy": "node lint/legacy-gate.mjs && node --test lint/legacy-gate.check.mjs",
-    "verify": "pnpm test && pnpm lint:css && pnpm lint:legacy && pnpm build && pnpm budget"
+    "verify": "pnpm test && pnpm lint:css && pnpm lint:legacy && pnpm build && pnpm budget",
+    "lhci": "node tools/lhci.mjs"
   },
   "dependencies": {
+    "beautiful-mermaid": "1.1.3",
     "github-slugger": "2.0.0",
     "highlight.js": "11.13.0",
     "markdown-it": "15.2.2",
@@ -31,6 +33,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@lhci/cli": "0.16.1",
     "modern-web-guidance": "1.0.0",
     "pagefind": "1.6.0"
   }

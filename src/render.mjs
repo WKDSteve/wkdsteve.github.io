@@ -1,4 +1,5 @@
 // Markdown and Vim help to safe HTML, with every link rewritten to stay on the site.
+import { randomUUID } from 'node:crypto';
 import { closeSync, openSync, readSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import GithubSlugger from 'github-slugger';
@@ -8,6 +9,7 @@ import powershell from 'highlight.js/lib/languages/powershell';
 import vim from 'highlight.js/lib/languages/vim';
 import MarkdownIt from 'markdown-it';
 import sanitize from 'sanitize-html';
+import { diagramFigure } from './diagrams.mjs';
 
 hljs.registerLanguage('vim', vim);
 hljs.registerLanguage('powershell', powershell);
@@ -185,7 +187,18 @@ export function renderMarkdown(source, repo, from, site, ctx) {
   // front matter is data about the file, not text of the page
   const tokens = md.parse(source.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n/, ''), {});
   const headings = [];
+  // a Mermaid block is drawn now and put in after the cleaning: the cleaner of the text knows no SVG, the
+  // drawing has a cleaner of its own
+  const mark = `diagram-${randomUUID()}-`;
+  const figures = [];
   for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i].type === 'fence' && /^mermaid\b/i.test(tokens[i].info.trim())) {
+      figures.push(diagramFigure(tokens[i].content, `dg-${figures.length + 1}`, ctx.warn));
+      const block = new tokens[i].constructor('html_block', '', 0);
+      block.content = `<p>${mark}${figures.length - 1}</p>\n`;
+      tokens[i] = block;
+      continue;
+    }
     if (tokens[i].type !== 'heading_open') continue;
     const text = tokens[i + 1].children
       .filter((t) => t.type === 'text' || t.type === 'code_inline')
@@ -201,10 +214,11 @@ export function renderMarkdown(source, repo, from, site, ctx) {
     link.content = ` <a class="anchor" href="#${esc(id)}" aria-label="Link to this section" data-pagefind-ignore>#</a>`;
     tokens[i + 1].children.push(link);
   }
-  return {
-    html: clean(md.renderer.render(tokens, md.options, {}), repo, from, site, ctx),
-    headings,
-  };
+  let html = clean(md.renderer.render(tokens, md.options, {}), repo, from, site, ctx);
+  figures.forEach((figure, i) => {
+    html = html.replace(`<p>${mark}${i}</p>`, () => figure);
+  });
+  return { html, headings };
 }
 
 function link(value, repo, from, site, ctx) {

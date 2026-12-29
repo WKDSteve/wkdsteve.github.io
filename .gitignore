@@ -5,3 +5,4 @@ dist/
 deny.local
 .env
 *.log
+.lighthouseci/

@@ -65,6 +65,10 @@ before(async () => {
     ),
     'docs/BINDINGS.md':
       '# Bindings\n\n## Keymaps\n\n| lhs | mode | action | desc |\n| --- | --- | --- | --- |\n| `<leader>a` | n | open | Open the thing |\n\n## User commands\n\n| Command | Args | Description |\n| --- | --- | --- |\n| `:Alpha` | `open` | Opens it |\n',
+    'docs/configuration.md':
+      '# Configuration\n\n| Key | Type | Default | What it does |\n| --- | --- | --- | --- |\n| `depth` | `number` | `2` | How deep it looks |\n\n| Key | Meaning |\n| --- | --- |\n| x | not an option |\n',
+    'docs/health.md':
+      '# Health\n\n| Line | Means |\n| --- | --- |\n| `alpha: ok` | Everything was found |\n',
     'docs/WORKFLOW.md':
       '# Workflow\n\nHow the tool is meant to be used, from the first start to the daily round.\n\n## Start it\n\ntext\n\n## Use it\n\ntext\n',
     'doc/alpha.txt':
@@ -103,7 +107,15 @@ test('the shell names the place, the main pages, the file and the day of the bui
   const guide = page('r/alpha/docs/guide');
   assert.match(guide, /<a class="r" href="\/" aria-current="page">/);
   assert.match(guide, /<nav class="strip" aria-label="Main pages of alpha">/);
-  for (const label of ['Overview', 'Keys', 'Workflow', 'Glossary', 'Help'])
+  for (const label of [
+    'Overview',
+    'Configuration',
+    'Keys',
+    'Workflow',
+    'Health',
+    'Glossary',
+    'Help',
+  ])
     assert.match(guide, new RegExp(`<a class="tab" href="[^"]*">${label}</a>`));
   assert.match(page('r/alpha'), /<a class="tab" href="\/r\/alpha\/" aria-current="page">Overview</);
   assert.match(guide, /<span class="st"><code>docs\/guide\.md<\/code><\/span>/);
@@ -121,7 +133,7 @@ test('the panel of a page holds its outline and its links in both directions', (
 
 test('the page list of a repository is one section a folder, open where the reader is', () => {
   const guide = page('r/alpha/docs/guide');
-  assert.match(guide, /<details open><summary>Documentation <span class="n">4<\/span>/);
+  assert.match(guide, /<details open><summary>Documentation <span class="n">6<\/span>/);
   assert.match(guide, /<a href="\/r\/alpha\/docs\/guide\/" aria-current="page">Guide<\/a>/);
   assert.match(guide, /<summary>Vim help <span class="n">1<\/span>/);
 });
@@ -238,6 +250,22 @@ test('keys and commands of the binding pages stand in one table each', () => {
     commands,
     /<a class="tab" href="\/keys\/commands\/" aria-current="page">Commands <span class="n">1</,
   );
+});
+
+test('options and health lines are gathered the same way; a table without a default is no option table', () => {
+  const options = page('keys/options');
+  assert.match(
+    options,
+    /<td class="key"><code>depth<\/code><\/td><td><code>number<\/code><\/td><td><code>2<\/code><\/td><td>How deep it looks<\/td><td><a class="chip" href="\/r\/alpha\/docs\/configuration\/">alpha<\/a>/,
+  );
+  assert.doesNotMatch(options, /not an option/);
+  assert.match(options, /aria-current="page">Options <span class="n">1</);
+  const health = page('keys/health');
+  assert.match(
+    health,
+    /<td class="key"><code>alpha: ok<\/code><\/td><td>Everything was found<\/td>/,
+  );
+  assert.match(page('keys'), /<a class="tab" href="\/keys\/health\/">Health <span class="n">1</);
 });
 
 test('a workflow is a path of its sections, on the gathered page and on its own', () => {

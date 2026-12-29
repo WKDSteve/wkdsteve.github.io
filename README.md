@@ -44,11 +44,13 @@ What the repositories write is shown as what it is:
 | Front matter                                     | left out                                                           |
 | `doc/*.txt`                                      | tags are anchors and links, the sections are the outline           |
 | `docs/GLOSSARY.md` of every repository           | one glossary, a shared meaning written once: `/glossary/`          |
-| Key and command tables of the binding pages      | one table each, with a filter: `/keys/`                            |
+| A `mermaid` block, a `docs/**/*.mmd` file        | drawn at build time, with its text form and its source             |
+| Key, command, option and health tables           | one table a kind, with a filter: `/keys/`                          |
 | `docs/WORKFLOW.md` and its like                  | numbered stations, and all of them on `/workflows/`                |
 
 A picture from another host, a script, a form field or a class of the page frame never gets through
-(`src/render.mjs`). Mermaid blocks are shown as their source for now.
+(`src/render.mjs`). A diagram is drawn without a browser (`src/diagrams.mjs`); one that cannot be drawn stays
+code and the build says where.
 
 The icons (`src/assets/icons/`, `src/static/`) are drawn by `pnpm icons` and committed.
 
@@ -59,6 +61,9 @@ The icons (`src/assets/icons/`, `src/static/`) are drawn by `pnpm icons` and com
 | Links     | an internal link or anchor is dead and not in `dead-links.baseline.json`              |
 | Deny list | the list is missing, or a term of it is in any output file, the search index included |
 | Size      | a page, the scripts, a picture or the whole site is over its limit in `budgets.json`  |
+
+`pnpm lhci` measures seven pages with Lighthouse (LCP, CLS, blocking time, accessibility; `lighthouserc.cjs`). In
+CI it reports and does not fail the build yet.
 
 A dead link is fixed where it is written. `pnpm build -- --write-baseline` records the known ones again.
 

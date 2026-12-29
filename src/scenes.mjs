@@ -101,51 +101,91 @@ export function glossary(pages) {
   };
 }
 
-/** Key tables of the pages that list bindings, and command tables of those that list commands. */
-export function bindings(pages) {
-  const keys = [];
-  const commands = [];
-  const seen = new Set();
-  const once = (kind, page, name) => {
-    const id = `${kind} ${page.repo.name} ${textOf(name).toLowerCase()}`;
-    if (seen.has(id) || !textOf(name)) return false;
-    seen.add(id);
-    return true;
-  };
-  const rest = (row, skip) =>
-    row.filter((cell, i) => !skip.includes(i) && textOf(cell)).join(' <span class="sep">·</span> ');
-  for (const page of pages) {
-    const name = base(page);
-    if (!/^(bindings|keymaps|keys|commands)$/.test(name)) continue;
-    for (const { head, rows } of tablesOf(page.html, page.url)) {
-      const first = head[0] ?? '';
-      if (name !== 'commands' && /^(lhs|keys?|keymap|mapping|default key)$/i.test(first)) {
-        const mode = column(head, /^modes?$/i);
-        for (const row of rows)
-          if (once('k', page, row[0]))
-            keys.push(
-              `<tr><td class="key">${row[0]}</td><td>${mode < 0 ? '' : row[mode]}</td><td>${rest(row, [0, mode])}</td><td>${chip(page)}</td></tr>`,
-            );
-      } else if (/^(sub)?command$/i.test(first)) {
-        const args = column(head, /^arg(s|uments?)?$/i);
-        for (const row of rows)
-          if (once('c', page, row[0]))
-            commands.push(
-              `<tr><td class="key">${row[0]}</td><td>${args < 0 ? '' : row[args]}</td><td>${rest(row, [0, args])}</td><td>${chip(page)}</td></tr>`,
-            );
+/**
+ * The tables every repository writes alike, one kind a page. `files`: the names of the pages that hold them,
+ * `first`: what the first column is called, `needs`: a column the table must have besides, `extras`: columns that
+ * keep their own place; what is left of a row is joined into "Does".
+ */
+export const REFERENCE = [
+  {
+    id: 'keys',
+    url: '/keys/',
+    label: 'Keys',
+    one: 'key',
+    files: /^(bindings|keymaps|keys)$/,
+    first: /^(lhs|keys?|keymap|mapping|default key)$/i,
+    extras: [['Mode', /^modes?$/i]],
+  },
+  {
+    id: 'commands',
+    url: '/keys/commands/',
+    label: 'Commands',
+    one: 'command',
+    files: /^(bindings|commands)$/,
+    first: /^(sub)?command$/i,
+    extras: [['Arguments', /^arg(s|uments?)?$/i]],
+  },
+  {
+    id: 'options',
+    url: '/keys/options/',
+    label: 'Options',
+    one: 'option',
+    files: /^(config(uration)?|options|settings)$/,
+    first: /^(key|option|field|setting|name)$/i,
+    needs: /^default/i,
+    extras: [
+      ['Type', /^type$/i],
+      ['Default', /^default/i],
+    ],
+  },
+  {
+    id: 'health',
+    url: '/keys/health/',
+    label: 'Health',
+    one: 'health line',
+    files: /^health$/,
+    first: /^(line|report|check)$/i,
+    extras: [],
+  },
+];
+
+/** The rows of every kind of REFERENCE as { id: { count, body } }. */
+export function reference(pages) {
+  const out = {};
+  for (const kind of REFERENCE) {
+    const rows = [];
+    const seen = new Set();
+    for (const page of pages) {
+      if (!kind.files.test(base(page))) continue;
+      for (const { head, rows: found } of tablesOf(page.html, page.url)) {
+        if (!kind.first.test(head[0] ?? '')) continue;
+        if (kind.needs && column(head, kind.needs) < 0) continue;
+        const at = kind.extras.map(([, pattern]) => column(head, pattern));
+        for (const row of found) {
+          const name = textOf(row[0] ?? '');
+          const id = `${page.repo.name} ${name.toLowerCase()}`;
+          if (!name || seen.has(id)) continue;
+          seen.add(id);
+          const rest = row
+            .filter((cell, i) => i > 0 && !at.includes(i) && textOf(cell))
+            .join(' <span class="sep">·</span> ');
+          rows.push(
+            `<tr><td class="key">${row[0]}</td>${at.map((i) => `<td>${i < 0 ? '' : (row[i] ?? '')}</td>`).join('')}<td>${rest}</td><td>${chip(page)}</td></tr>`,
+          );
+        }
       }
     }
+    out[kind.id] = {
+      count: rows.length,
+      body: table(
+        kind.id,
+        kind.label.toLowerCase(),
+        [kind.label.replace(/s$/, ''), ...kind.extras.map(([name]) => name), 'Does', 'Repository'],
+        rows,
+      ),
+    };
   }
-  return {
-    keys: {
-      count: keys.length,
-      body: table('keys', 'keys', ['Key', 'Mode', 'Does', 'Repository'], keys),
-    },
-    commands: {
-      count: commands.length,
-      body: table('commands', 'commands', ['Command', 'Arguments', 'Does', 'Repository'], commands),
-    },
-  };
+  return out;
 }
 
 const WORKFLOW = /^(workflows?|usage|use-?cases?|scenarios|recipes|examples)$/;

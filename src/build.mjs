@@ -14,9 +14,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { collectRepo } from './collect.mjs';
 import { denyPattern, hasDenied, loadDeny, redact } from './deny.mjs';
+import { diagramFigure } from './diagrams.mjs';
 import { ICONS, layout, PLACES, SITE_NAME } from './layout.mjs';
 import { esc, helpHeadings, helpTags, renderHelp, renderMarkdown } from './render.mjs';
-import { bindings, glossary, isWorkflow, workflows } from './scenes.mjs';
+import { glossary, isWorkflow, REFERENCE, reference, workflows } from './scenes.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const TITLES = { 'README.md': 'Overview' };
@@ -44,7 +45,13 @@ export async function build({
   rmSync(dist, { recursive: true, force: true });
 
   // first pass: render every page, collect links, pictures, anchors
-  const ctx = { dead: [], images: new Map(), files: new Map() };
+  const warnings = [];
+  const ctx = {
+    dead: [],
+    images: new Map(),
+    files: new Map(),
+    warn: (message) => warnings.push(redact(message, pattern)),
+  };
   const pages = new Map();
   for (const repo of repos) {
     const tags = new Map();
@@ -57,20 +64,26 @@ export async function build({
       const links = [];
       const source = sources.get(path);
       const help = path.endsWith('.txt');
+      const diagram = /\.mmd$/i.test(path);
+      const where = (message) => ctx.warn(`${repo.name}/${path}: ${message}`);
       const { html, headings } = help
         ? { html: renderHelp(source, url, tags), headings: helpHeadings(source) }
-        : renderMarkdown(source, repo, path, site, { ...ctx, links });
+        : diagram
+          ? { html: diagramFigure(source, 'dg-1', where), headings: [] }
+          : renderMarkdown(source, repo, path, site, { ...ctx, links, warn: where });
       const h1 = headings.find((h) => h.level === 1)?.text;
       const file = path
         .split('/')
         .pop()
-        .replace(/\.(md|txt)$/i, '');
-      const title = help
-        ? `:help ${file}`
-        : redact(
-            TITLES[path] ?? (h1 || (/^readme$/i.test(file) ? path.split('/').at(-2) : file)),
-            pattern,
-          );
+        .replace(/\.(md|mmd|txt)$/i, '');
+      const title = diagram
+        ? `Diagram: ${redact(file, pattern)}`
+        : help
+          ? `:help ${file}`
+          : redact(
+              TITLES[path] ?? (h1 || (/^readme$/i.test(file) ? path.split('/').at(-2) : file)),
+              pattern,
+            );
       const anchors = new Set([...html.matchAll(/ (?:id|name)="([^"]*)"/g)].map((m) => m[1]));
       pages.set(url, {
         repo,
@@ -122,11 +135,11 @@ export async function build({
   const scenes = {
     workflows: workflows(all, allow.groups),
     glossary: glossary(all),
-    ...bindings(all),
+    ...reference(all),
   };
   const has = {
     workflows: scenes.workflows.count > 0,
-    keys: scenes.keys.count + scenes.commands.count > 0,
+    keys: REFERENCE.some((kind) => scenes[kind.id].count > 0),
     glossary: scenes.glossary.count > 0,
   };
   const places = PLACES.filter((p) => has[p.id] ?? true);
@@ -233,11 +246,12 @@ export async function build({
   const known = new Set(baseline);
   const fresh = dead.filter((d) => !known.has(d));
   const leaks = scanOutput(dist, pattern);
+  for (const warning of warnings) log(`build: warning: ${warning}`);
   log(`build: ${repos.length} repositories, ${pages.size} pages, ${ctx.images.size} pictures`);
   log(
     `build: ${dead.length} dead links (${fresh.length} new), ${leaks.length} files with a denied word`,
   );
-  return { pages, dead, fresh, leaks, back };
+  return { pages, dead, fresh, leaks, back, warnings };
 }
 
 function kindOf(page) {
@@ -332,7 +346,13 @@ function writeOverviews({ repos, pages, allow, write, frame, scenes, has, places
     [pages.size, 'pages', '/a-z/'],
     ...(has.workflows ? [[scenes.workflows.count, 'workflows', '/workflows/']] : []),
     ...(has.keys
-      ? [[scenes.keys.count + scenes.commands.count, 'keys and commands', '/keys/']]
+      ? [
+          [
+            REFERENCE.reduce((n, kind) => n + scenes[kind.id].count, 0),
+            'reference entries',
+            '/keys/',
+          ],
+        ]
       : []),
     ...(has.glossary ? [[scenes.glossary.count, 'glossary terms', '/glossary/']] : []),
   ];
@@ -397,37 +417,25 @@ function writeOverviews({ repos, pages, allow, write, frame, scenes, has, places
       }),
     );
   if (has.keys) {
-    const tabs = (current) => [
-      { href: '/keys/', label: 'Keys', count: scenes.keys.count, current: current === 'keys' },
-      {
-        href: '/keys/commands/',
-        label: 'Commands',
-        count: scenes.commands.count,
-        current: current === 'commands',
-      },
-    ];
-    write(
-      '/keys/',
-      frame({
-        title: 'Keys',
-        place: 'keys',
-        wide: true,
-        tabs: tabs('keys'),
-        tabsLabel: 'Kinds of bindings',
-        body: `<h1>Keys</h1><p class="lead">Every key the repositories document in a table, ${scenes.keys.count} in all. The chip leads to the page that says more.</p>${scenes.keys.body}`,
-      }),
-    );
-    write(
-      '/keys/commands/',
-      frame({
-        title: 'Commands',
-        place: 'keys',
-        wide: true,
-        tabs: tabs('commands'),
-        tabsLabel: 'Kinds of bindings',
-        body: `<h1>Commands</h1><p class="lead">Every command the repositories document in a table, ${scenes.commands.count} in all.</p>${scenes.commands.body}`,
-      }),
-    );
+    // the first kind keeps the address of the place, also when it is empty
+    const shown = REFERENCE.filter((kind, i) => i === 0 || scenes[kind.id].count > 0);
+    for (const kind of shown)
+      write(
+        kind.url,
+        frame({
+          title: kind.label,
+          place: 'keys',
+          wide: true,
+          tabs: shown.map((k) => ({
+            href: k.url,
+            label: k.label,
+            count: scenes[k.id].count,
+            current: k === kind,
+          })),
+          tabsLabel: 'Kinds of reference',
+          body: `<h1>${kind.label}</h1><p class="lead">Every ${kind.one} the repositories document in a table, ${scenes[kind.id].count} in all. The chip leads to the page that says more.</p>${scenes[kind.id].body}`,
+        }),
+      );
   }
   if (has.glossary)
     write(
@@ -446,7 +454,7 @@ function writeOverviews({ repos, pages, allow, write, frame, scenes, has, places
     repos: 'Every repository, by area',
     pages: 'All pages by title',
     workflows: 'How each tool is meant to be used',
-    keys: 'Keys and commands of all tools in one table',
+    keys: 'Keys, commands, options and health lines of all tools, one table each',
     glossary: 'The terms of all glossaries',
     map: 'Which repository links to which',
   };

@@ -18,6 +18,8 @@ export function trackedFiles(dir) {
 export function isDoc(path) {
   if (SKIP.test(path) || /(^|\/)(CLAUDE|AGENTS)\.md$/i.test(path)) return false;
   if (/^doc\/[^/]+\.txt$/.test(path)) return true;
+  // a diagram kept as a file of its own is a page of its own
+  if (/^docs?\/.+\.mmd$/i.test(path)) return true;
   return (
     /\.md$/i.test(path) &&
     (/^README\.md$/i.test(path) ||
@@ -29,7 +31,7 @@ export function isDoc(path) {
 
 /** Address of a page below the site root, with a trailing slash. */
 export function pageUrl(repo, path) {
-  let rest = path.replace(/\.md$/i, '').replace(/(^|\/)(README|index)$/i, '$1');
+  let rest = path.replace(/\.(md|mmd)$/i, '').replace(/(^|\/)(README|index)$/i, '$1');
   if (rest.endsWith('.txt')) rest = `help/${rest.slice(4, -4)}`;
   rest = rest.replace(/\/$/, '');
   return `/r/${repo}/${rest ? `${rest}/` : ''}`;
